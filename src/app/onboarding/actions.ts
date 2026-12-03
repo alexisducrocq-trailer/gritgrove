@@ -1,0 +1,61 @@
+"use server";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { eq } from "drizzle-orm";
+import { db, schema } from "@/db";
+import { requireUser } from "@/lib/auth";
+import { CONSENT_VERSION } from "@/lib/env";
+
+const DAYS = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"] as const;
+
+const Onboarding = z.object({
+  firstName: z.string().trim().max(40).optional(),
+  sport: z.enum(["course", "trail", "velo", "triathlon", "natation", "autre"]),
+  goalName: z.string().trim().max(120).optional(),
+  goalDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")),
+  goalTarget: z.string().trim().max(120).optional(),
+  experience: z.enum(["debutant", "premier_marathon", "confirme"]),
+  weeklyVolume: z.string().trim().max(60),
+  days: z.record(z.enum(DAYS), z.number().int().min(0).max(600)),
+  longDay: z.enum(DAYS).optional(),
+  availabilityNotes: z.string().trim().max(500).optional(),
+  watch: z.enum(["montre", "telephone", "aucun"]),
+  homeTrainer: z.boolean(),
+  treadmill: z.boolean(),
+  hills: z.enum(["aucun", "un_peu", "beaucoup"]),
+  closedCircuit: z.boolean(),
+  clubSessions: z.string().trim().max(200).optional(),
+  consent: z.literal(true),
+});
+
+export type OnboardingInput = z.input<typeof Onboarding>;
+
+export async function saveOnboarding(input: OnboardingInput): Promise<{ error?: string }> {
+  const user = await requireUser();
+  const parsed = Onboarding.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues.some((i) => i.path[0] === "consent")
+      ? "Votre accord est nécessaire pour que le coach lise vos données d'entraînement."
+      : "Certaines réponses sont incomplètes." };
+  }
+  const d = parsed.data;
+  const values = {
+    userId: user.id,
+    firstName: d.firstName || null,
+    sport: d.sport,
+    goalName: d.goalName || null,
+    goalDate: d.goalDate || null,
+    goalTarget: d.goalTarget || null,
+    experience: d.experience,
+    weeklyVolume: d.weeklyVolume,
+    availability: { days: d.days, longDay: d.longDay, notes: d.availabilityNotes || undefined },
+    equipment: { watch: d.watch, homeTrainer: d.homeTrainer, treadmill: d.treadmill, hills: d.hills, closedCircuit: d.closedCircuit, clubSessions: d.clubSessions || undefined },
+    onboardedAt: new Date(),
+    updatedAt: new Date(),
+  };
+  await db.insert(schema.profiles).values(values).onConflictDoUpdate({ target: schema.profiles.userId, set: values });
+  await db.update(schema.users).set({ consentHealthAt: new Date(), consentVersion: CONSENT_VERSION }).where(eq(schema.users.id, user.id));
+
+  const [conn] = await db.select().from(schema.intervalsConnections).where(eq(schema.intervalsConnections.userId, user.id));
+  redirect(conn ? "/app" : "/connecter");
+}

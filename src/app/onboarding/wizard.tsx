@@ -1,0 +1,262 @@
+"use client";
+import { useState, useTransition } from "react";
+import Link from "next/link";
+import { saveOnboarding, type OnboardingInput } from "./actions";
+
+const DAYS = [
+  ["lun", "Lundi"], ["mar", "Mardi"], ["mer", "Mercredi"], ["jeu", "Jeudi"],
+  ["ven", "Vendredi"], ["sam", "Samedi"], ["dim", "Dimanche"],
+] as const;
+type Day = (typeof DAYS)[number][0];
+const MINUTES = [0, 30, 45, 60, 75, 90, 120, 150, 180, 240];
+
+type Goal = "paris" | "autre" | "aucune";
+
+export type Initial = Partial<OnboardingInput> & { goalChoice?: Goal };
+
+function Choice({ active, onClick, title, sub }: { active: boolean; onClick: () => void; title: string; sub?: string }) {
+  return (
+    <button type="button" onClick={onClick}
+      className={`w-full rounded-xl border-2 p-4 text-left transition ${active ? "border-forest bg-cream" : "border-forest/15 bg-white hover:border-forest/40"}`}>
+      <span className="block font-semibold text-forest">{title}</span>
+      {sub && <span className="mt-0.5 block text-sm text-ink/70">{sub}</span>}
+    </button>
+  );
+}
+
+function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-forest/15 bg-white px-4 py-3">
+      <span>{label}</span>
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="h-5 w-5 accent-forest" />
+    </label>
+  );
+}
+
+export function Wizard({ initial }: { initial: Initial }) {
+  const [step, setStep] = useState(0);
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+
+  const [firstName, setFirstName] = useState(initial.firstName ?? "");
+  const [goal, setGoal] = useState<Goal>(initial.goalChoice ?? "paris");
+  const [goalName, setGoalName] = useState(initial.goalChoice === "autre" ? initial.goalName ?? "" : "");
+  const [goalDate, setGoalDate] = useState(initial.goalChoice === "autre" ? initial.goalDate ?? "" : "");
+  const [sport, setSport] = useState<OnboardingInput["sport"]>(initial.sport ?? "course");
+  const [goalTarget, setGoalTarget] = useState(initial.goalTarget ?? "");
+  const [experience, setExperience] = useState<OnboardingInput["experience"]>(initial.experience ?? "premier_marathon");
+  const [weeklyVolume, setWeeklyVolume] = useState(initial.weeklyVolume ?? "");
+
+  const [days, setDays] = useState<Record<Day, number>>(
+    (initial.days as Record<Day, number>) ?? { lun: 0, mar: 45, mer: 60, jeu: 45, ven: 0, sam: 60, dim: 120 },
+  );
+  const [longDay, setLongDay] = useState<Day>((initial.longDay as Day) ?? "dim");
+  const [notes, setNotes] = useState(initial.availabilityNotes ?? "");
+
+  const [watch, setWatch] = useState<OnboardingInput["watch"]>(initial.watch ?? "montre");
+  const [homeTrainer, setHomeTrainer] = useState(initial.homeTrainer ?? false);
+  const [treadmill, setTreadmill] = useState(initial.treadmill ?? false);
+  const [hills, setHills] = useState<OnboardingInput["hills"]>(initial.hills ?? "un_peu");
+  const [closedCircuit, setClosedCircuit] = useState(initial.closedCircuit ?? false);
+  const [clubSessions, setClubSessions] = useState(initial.clubSessions ?? "");
+  const [consent, setConsent] = useState(false);
+
+  const totalMin = Object.values(days).reduce((a, b) => a + b, 0);
+  const isMarathon = goal === "paris" || /marathon/i.test(goalName);
+
+  const canNext =
+    step === 0 ? (goal !== "autre" || (goalName.trim() && goalDate)) && weeklyVolume !== ""
+    : step === 1 ? totalMin > 0
+    : consent;
+
+  function submit() {
+    setError(null);
+    const input: OnboardingInput = {
+      firstName: firstName || undefined,
+      sport: goal === "paris" ? "course" : sport,
+      goalName: goal === "paris" ? "Marathon de Paris" : goal === "autre" ? goalName : undefined,
+      goalDate: goal === "paris" ? "2027-04-04" : goal === "autre" ? goalDate : "",
+      goalTarget: goalTarget || undefined,
+      experience, weeklyVolume, days, longDay,
+      availabilityNotes: notes || undefined,
+      watch, homeTrainer, treadmill, hills, closedCircuit,
+      clubSessions: clubSessions || undefined,
+      consent: consent as true,
+    };
+    start(async () => {
+      const res = await saveOnboarding(input);
+      if (res?.error) setError(res.error);
+    });
+  }
+
+  return (
+    <div>
+      <div className="mb-8 flex gap-2" aria-label={`Étape ${step + 1} sur 3`}>
+        {[0, 1, 2].map((i) => (
+          <div key={i} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-rust" : "bg-forest/10"}`} />
+        ))}
+      </div>
+
+      {step === 0 && (
+        <section className="space-y-5">
+          <h1 className="font-display text-3xl font-bold text-forest">Quel est votre objectif ?</h1>
+          <div className="space-y-3">
+            <Choice active={goal === "paris"} onClick={() => setGoal("paris")} title="Marathon de Paris" sub="Dimanche 4 avril 2027" />
+            <Choice active={goal === "autre"} onClick={() => setGoal("autre")} title="Une autre course" sub="Route, trail, vélo, triathlon..." />
+            <Choice active={goal === "aucune"} onClick={() => setGoal("aucune")} title="Pas de course pour l'instant" sub="Je veux progresser et m'entraîner régulièrement" />
+          </div>
+
+          {goal === "autre" && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <label className="label" htmlFor="goalName">Nom de la course</label>
+                <input id="goalName" className="input" value={goalName} onChange={(e) => setGoalName(e.target.value)} placeholder="Ex. Semi de Lille, UTMB OCC..." />
+              </div>
+              <div>
+                <label className="label" htmlFor="goalDate">Date</label>
+                <input id="goalDate" type="date" className="input" value={goalDate} onChange={(e) => setGoalDate(e.target.value)} />
+              </div>
+              <div>
+                <label className="label" htmlFor="sport">Sport</label>
+                <select id="sport" className="input" value={sport} onChange={(e) => setSport(e.target.value as OnboardingInput["sport"])}>
+                  <option value="course">Course sur route</option>
+                  <option value="trail">Trail</option>
+                  <option value="velo">Vélo</option>
+                  <option value="triathlon">Triathlon</option>
+                  <option value="natation">Natation</option>
+                  <option value="autre">Autre</option>
+                </select>
+              </div>
+            </div>
+          )}
+          {goal === "aucune" && (
+            <div>
+              <label className="label" htmlFor="sport2">Sport principal</label>
+              <select id="sport2" className="input" value={sport} onChange={(e) => setSport(e.target.value as OnboardingInput["sport"])}>
+                <option value="course">Course sur route</option>
+                <option value="trail">Trail</option>
+                <option value="velo">Vélo</option>
+                <option value="triathlon">Triathlon</option>
+                <option value="natation">Natation</option>
+                <option value="autre">Autre</option>
+              </select>
+            </div>
+          )}
+
+          <div>
+            <p className="label">Où en êtes-vous ?</p>
+            <div className="grid gap-2 sm:grid-cols-3">
+              <Choice active={experience === "debutant"} onClick={() => setExperience("debutant")} title="Je débute" sub="Peu ou pas de pratique régulière" />
+              <Choice active={experience === "premier_marathon"} onClick={() => setExperience("premier_marathon")} title={isMarathon ? "Premier marathon" : "Je pratique déjà"} sub={isMarathon ? "Je cours déjà, jamais 42 km" : "Régulièrement, sans plan"} />
+              <Choice active={experience === "confirme"} onClick={() => setExperience("confirme")} title="Confirmé" sub={isMarathon ? "J'ai déjà fini un marathon" : "Compétitions, plans suivis"} />
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="label" htmlFor="vol">Volume actuel par semaine</label>
+              <select id="vol" className="input" value={weeklyVolume} onChange={(e) => setWeeklyVolume(e.target.value)}>
+                <option value="" disabled>Choisir</option>
+                <option value="rien pour l'instant">Rien pour l&apos;instant</option>
+                <option value="moins de 2 h">Moins de 2 h</option>
+                <option value="2 à 4 h">2 à 4 h</option>
+                <option value="4 à 6 h">4 à 6 h</option>
+                <option value="plus de 6 h">Plus de 6 h</option>
+              </select>
+            </div>
+            <div>
+              <label className="label" htmlFor="target">Votre visée <span className="font-normal text-ink/50">(facultatif)</span></label>
+              <input id="target" className="input" value={goalTarget} onChange={(e) => setGoalTarget(e.target.value)} placeholder={isMarathon ? "Ex. finir, moins de 4 h" : "Ex. finir, top 100"} />
+            </div>
+          </div>
+          <div>
+            <label className="label" htmlFor="firstName">Votre prénom <span className="font-normal text-ink/50">(facultatif)</span></label>
+            <input id="firstName" className="input" value={firstName} onChange={(e) => setFirstName(e.target.value)} autoComplete="given-name" />
+          </div>
+        </section>
+      )}
+
+      {step === 1 && (
+        <section className="space-y-5">
+          <h1 className="font-display text-3xl font-bold text-forest">Combien de temps avez-vous chaque jour ?</h1>
+          <p className="text-ink/75">Indiquez le temps que vous pouvez vraiment y consacrer, trajet compris. Le coach ne dépassera pas.</p>
+          <div className="space-y-2">
+            {DAYS.map(([key, label]) => (
+              <div key={key} className="flex items-center justify-between gap-3 rounded-xl border border-forest/15 bg-white px-4 py-2">
+                <span className="font-medium">{label}</span>
+                <select aria-label={`Temps disponible le ${label}`} className="rounded-lg border border-forest/20 px-3 py-2"
+                  value={days[key]} onChange={(e) => setDays({ ...days, [key]: Number(e.target.value) })}>
+                  {MINUTES.map((m) => <option key={m} value={m}>{m === 0 ? "Repos" : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? String(m % 60).padStart(2, "0") : ""}`}</option>)}
+                </select>
+              </div>
+            ))}
+          </div>
+          <p className="text-sm text-ink/60">Total : {Math.floor(totalMin / 60)} h{totalMin % 60 ? String(totalMin % 60).padStart(2, "0") : ""} par semaine.</p>
+          <div>
+            <label className="label" htmlFor="longDay">Jour préféré pour la sortie longue</label>
+            <select id="longDay" className="input" value={longDay} onChange={(e) => setLongDay(e.target.value as Day)}>
+              {DAYS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="label" htmlFor="notes">Horaires ou contraintes à connaître <span className="font-normal text-ink/50">(facultatif)</span></label>
+            <textarea id="notes" className="input min-h-24" value={notes} onChange={(e) => setNotes(e.target.value)}
+              placeholder="Ex. je ne peux courir qu'après 19 h en semaine, en déplacement du 15 au 20 janvier." />
+          </div>
+        </section>
+      )}
+
+      {step === 2 && (
+        <section className="space-y-5">
+          <h1 className="font-display text-3xl font-bold text-forest">Votre matériel et votre terrain</h1>
+          <div>
+            <p className="label">Pour enregistrer vos séances</p>
+            <div className="grid gap-2 sm:grid-cols-3">
+              <Choice active={watch === "montre"} onClick={() => setWatch("montre")} title="Une montre GPS" sub="Garmin, Coros, Suunto, Polar..." />
+              <Choice active={watch === "telephone"} onClick={() => setWatch("telephone")} title="Mon téléphone" sub="Strava ou une autre app" />
+              <Choice active={watch === "aucun"} onClick={() => setWatch("aucun")} title="Rien pour l'instant" />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Toggle checked={homeTrainer} onChange={setHomeTrainer} label="J'ai un home trainer" />
+            <Toggle checked={treadmill} onChange={setTreadmill} label="J'ai accès à un tapis de course" />
+            <Toggle checked={closedCircuit} onChange={setClosedCircuit} label="J'ai une piste ou un circuit fermé à proximité" />
+          </div>
+          <div>
+            <label className="label" htmlFor="hills">Des côtes près de chez vous ?</label>
+            <select id="hills" className="input" value={hills} onChange={(e) => setHills(e.target.value as OnboardingInput["hills"])}>
+              <option value="aucun">Non, c&apos;est tout plat</option>
+              <option value="un_peu">Quelques côtes</option>
+              <option value="beaucoup">Oui, du vrai dénivelé</option>
+            </select>
+          </div>
+          <div>
+            <label className="label" htmlFor="club">Séances de club régulières <span className="font-normal text-ink/50">(facultatif)</span></label>
+            <input id="club" className="input" value={clubSessions} onChange={(e) => setClubSessions(e.target.value)} placeholder="Ex. fractionné le mercredi à 19 h 30" />
+          </div>
+          <label className="flex cursor-pointer gap-3 rounded-xl border border-forest/15 bg-white p-4 text-sm">
+            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-forest" />
+            <span>
+              J&apos;accepte que GritGrove lise mes données d&apos;entraînement et de santé (fréquence cardiaque, sommeil, forme) sur intervals.icu
+              pour me coacher. Elles sont analysées par le modèle d&apos;IA Claude d&apos;Anthropic (États-Unis) et ne sont jamais revendues. Je peux
+              retirer cet accord à tout moment. <Link href="/confidentialite" target="_blank" className="underline">En savoir plus</Link>
+            </span>
+          </label>
+        </section>
+      )}
+
+      {error && <p className="mt-4 text-sm text-rust-dark">{error}</p>}
+
+      <div className="mt-8 flex items-center justify-between gap-3">
+        {step > 0 ? <button type="button" className="btn-ghost" onClick={() => setStep(step - 1)}>Retour</button> : <span />}
+        {step < 2 ? (
+          <button type="button" className="btn-primary" disabled={!canNext} onClick={() => setStep(step + 1)}>Continuer</button>
+        ) : (
+          <button type="button" className="btn-primary" disabled={!canNext || pending} onClick={submit}>
+            {pending ? "Enregistrement..." : "C'est parti"}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

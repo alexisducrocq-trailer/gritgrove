@@ -1,0 +1,102 @@
+import {
+  pgTable, uuid, text, timestamp, integer, jsonb, date, index, bigint,
+} from "drizzle-orm/pg-core";
+
+export const users = pgTable("users", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  email: text("email").notNull().unique(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  consentHealthAt: timestamp("consent_health_at", { withTimezone: true }),
+  consentVersion: text("consent_version"),
+});
+
+export const loginTokens = pgTable("login_tokens", {
+  tokenHash: text("token_hash").primaryKey(),
+  email: text("email").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("login_tokens_email_idx").on(t.email)]);
+
+export const sessions = pgTable("sessions", {
+  idHash: text("id_hash").primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type Availability = {
+  days: Record<string, number>; // "lun".."dim" -> minutes disponibles (0 = repos)
+  longDay?: string;             // jour préféré pour la sortie longue
+  notes?: string;               // horaires, indisponibilités ponctuelles
+};
+
+export type Equipment = {
+  watch: "montre" | "telephone" | "aucun";
+  homeTrainer: boolean;
+  treadmill: boolean;
+  hills: "aucun" | "un_peu" | "beaucoup";
+  closedCircuit: boolean;
+  clubSessions?: string; // ex: "mercredi soir, fractionné"
+};
+
+export const profiles = pgTable("profiles", {
+  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  firstName: text("first_name"),
+  sport: text("sport").notNull().default("course"),
+  goalName: text("goal_name"),
+  goalDate: date("goal_date"),
+  goalTarget: text("goal_target"),
+  experience: text("experience"),     // "debutant" | "premier_marathon" | "confirme"
+  weeklyVolume: text("weekly_volume"),// texte libre court ex "20 km"
+  availability: jsonb("availability").$type<Availability>(),
+  equipment: jsonb("equipment").$type<Equipment>(),
+  coachNotes: text("coach_notes"),    // mémoire durable du coach
+  onboardedAt: timestamp("onboarded_at", { withTimezone: true }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const intervalsConnections = pgTable("intervals_connections", {
+  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  method: text("method").notNull(), // "oauth" | "apikey"
+  athleteId: text("athlete_id").notNull(),
+  athleteName: text("athlete_name"),
+  secretEnc: text("secret_enc").notNull(), // jeton OAuth ou clé API, chiffré
+  scope: text("scope"),
+  status: text("status").notNull().default("ok"), // "ok" | "expired"
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const userApiKeys = pgTable("user_api_keys", {
+  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  anthropicKeyEnc: text("anthropic_key_enc").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const messages = pgTable("messages", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  role: text("role").notNull(), // "user" | "assistant"
+  content: text("content").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("messages_user_idx").on(t.userId, t.createdAt)]);
+
+export const aiUsage = pgTable("ai_usage", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  model: text("model").notNull(),
+  inputTokens: integer("input_tokens").notNull(),
+  outputTokens: integer("output_tokens").notNull(),
+  cacheReadTokens: integer("cache_read_tokens").notNull().default(0),
+  cacheWriteTokens: integer("cache_write_tokens").notNull().default(0),
+  costMicroUsd: bigint("cost_micro_usd", { mode: "number" }).notNull(),
+  paidBy: text("paid_by").notNull(), // "app" | "user"
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("ai_usage_user_idx").on(t.userId)]);
+
+export const coachContactRequests = pgTable("coach_contact_requests", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  message: text("message").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

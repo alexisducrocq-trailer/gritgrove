@@ -1,0 +1,22 @@
+import { NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
+import { db, schema } from "@/db";
+import { getCurrentUser } from "@/lib/auth";
+
+export async function GET() {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "non connecté" }, { status: 401 });
+  const [profile] = await db.select().from(schema.profiles).where(eq(schema.profiles.userId, user.id));
+  const [conn] = await db.select({ method: schema.intervalsConnections.method, athleteId: schema.intervalsConnections.athleteId, createdAt: schema.intervalsConnections.createdAt })
+    .from(schema.intervalsConnections).where(eq(schema.intervalsConnections.userId, user.id));
+  const messages = await db.select({ role: schema.messages.role, content: schema.messages.content, createdAt: schema.messages.createdAt })
+    .from(schema.messages).where(eq(schema.messages.userId, user.id));
+  const usage = await db.select({ model: schema.aiUsage.model, inputTokens: schema.aiUsage.inputTokens, outputTokens: schema.aiUsage.outputTokens, createdAt: schema.aiUsage.createdAt })
+    .from(schema.aiUsage).where(eq(schema.aiUsage.userId, user.id));
+  const contacts = await db.select({ message: schema.coachContactRequests.message, createdAt: schema.coachContactRequests.createdAt })
+    .from(schema.coachContactRequests).where(eq(schema.coachContactRequests.userId, user.id));
+  const body = JSON.stringify({ exportedAt: new Date(), account: { email: user.email, createdAt: user.createdAt, consentHealthAt: user.consentHealthAt }, profile, intervalsConnection: conn ?? null, messages, usage, contacts }, null, 2);
+  return new NextResponse(body, {
+    headers: { "content-type": "application/json; charset=utf-8", "content-disposition": 'attachment; filename="gritgrove-mes-donnees.json"' },
+  });
+}

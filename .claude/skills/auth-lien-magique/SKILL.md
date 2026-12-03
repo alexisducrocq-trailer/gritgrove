@@ -1,0 +1,49 @@
+---
+name: auth-lien-magique
+description: Ajouter des comptes utilisateurs par lien magique email (sans mot de passe) à une app Next.js + PostgreSQL, avec sessions en cookie et envoi d'emails via Brevo. À utiliser dès qu'une app a besoin de comptes.
+---
+
+# Authentification par lien magique
+
+Pourquoi : pas de mot de passe à stocker ni à réinitialiser, inscription et connexion sont le même écran. Suffisant pour une bêta grand public.
+
+## Modèle de données (Drizzle)
+
+- `users` : `id uuid`, `email` unique (stocké en minuscules), `created_at`, `deleted_at`.
+- `login_tokens` : `token_hash` (SHA-256, jamais le jeton en clair), `email`, `expires_at` (15 min), `used_at`.
+- `sessions` : `id` (hash SHA-256 du jeton de session), `user_id`, `expires_at` (30 jours), `created_at`.
+
+## Flux
+
+1. `POST` du formulaire email (server action) : valider avec zod, limiter à 5 demandes par email et par heure, créer un jeton aléatoire de 32 octets (`crypto.randomBytes`), stocker son hash, envoyer le lien `${APP_URL}/auth/verifier?token=...`. Toujours répondre « Si l'adresse est valide, un lien vient d'être envoyé » (pas d'énumération de comptes).
+2. `GET /auth/verifier` (route handler) : hasher le jeton, vérifier non expiré et non utilisé, le marquer utilisé, créer l'utilisateur s'il n'existe pas, créer la session, poser le cookie, rediriger (onboarding si profil incomplet, sinon espace connecté).
+3. Cookie `session` : `httpOnly`, `secure` en production, `sameSite: "lax"`, `path: "/"`, `maxAge` 30 jours. Le cookie contient le jeton brut, la base ne stocke que son hash.
+4. `getCurrentUser()` dans `src/lib/auth.ts` : lit le cookie, cherche la session par hash, renvoie l'utilisateur ou `null`. `requireUser()` redirige vers `/connexion`.
+5. Déconnexion : supprimer la session en base et le cookie.
+
+Ne jamais faire la vérification d'autorisation uniquement dans `proxy.ts` : chaque page et chaque route sensible appelle `requireUser()`.
+
+## Pièges connus
+
+- Les clients mail d'entreprise (Outlook Safe Links) ouvrent les liens pour les analyser et consomment le jeton. Parade simple : la page `/auth/verifier` affiche un bouton « Me connecter » qui fait un `POST` ; seul le `POST` consomme le jeton.
+- Le lien doit s'ouvrir sur le même appareil que l'email : le dire dans l'email.
+- Normaliser l'email (`trim().toLowerCase()`).
+
+## Envoi d'emails (Brevo, société française)
+
+```ts
+await fetch("https://api.brevo.com/v3/smtp/email", {
+  method: "POST",
+  headers: { "api-key": process.env.BREVO_API_KEY!, "content-type": "application/json" },
+  body: JSON.stringify({
+    sender: { name: "NomApp", email: process.env.EMAIL_FROM },
+    to: [{ email }],
+    subject: "Votre lien de connexion",
+    htmlContent, textContent,
+  }),
+});
+```
+
+- En développement sans `BREVO_API_KEY`, écrire le lien dans la console au lieu d'envoyer.
+- Configurer SPF, DKIM et DMARC du domaine d'envoi dans Brevo, sinon les liens arrivent en spam.
+- Plan gratuit Brevo : 300 emails par jour, suffisant pour une bêta.

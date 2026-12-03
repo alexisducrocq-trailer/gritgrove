@@ -1,0 +1,125 @@
+import "server-only";
+import Anthropic from "@anthropic-ai/sdk";
+import { asc, desc, eq } from "drizzle-orm";
+import { ZodError } from "zod";
+import { db, schema } from "@/db";
+import { IntervalsAuthError, IntervalsClient } from "../intervals";
+import { COACH_CHARTER } from "./prompt";
+import { buildContext } from "./context";
+import { TOOL_DEFS, runTool, type ToolCtx } from "./tools";
+import { COACH_MODEL, chooseKey, recordUsage } from "./billing";
+
+const MAX_ITERATIONS = 10;
+const HISTORY_MESSAGES = 30;
+
+export type CoachResult =
+  | { ok: true; reply: string; changedCalendar: boolean }
+  | { ok: false; error: "quota" | "no_app_key" | "bad_key" | "intervals_expired" | "unavailable"; message: string };
+
+export async function askCoach(userId: string, userText: string): Promise<CoachResult> {
+  const key = await chooseKey(userId);
+  if ("error" in key) {
+    return {
+      ok: false, error: key.error,
+      message: key.error === "quota"
+        ? "Le quota offert pendant la bêta est épuisé. Ajoutez votre propre clé Anthropic dans les réglages pour continuer."
+        : "Le coach n'est pas encore configuré sur ce serveur.",
+    };
+  }
+
+  const [profile] = await db.select().from(schema.profiles).where(eq(schema.profiles.userId, userId));
+  const icu = await IntervalsClient.forUser(userId);
+
+  let context: string;
+  try {
+    context = await buildContext(profile, icu);
+  } catch (e) {
+    if (e instanceof IntervalsAuthError) {
+      return { ok: false, error: "intervals_expired", message: "La connexion à intervals.icu a expiré. Reconnectez-la pour que le coach puisse lire vos données." };
+    }
+    throw e;
+  }
+
+  const past = await db.select().from(schema.messages)
+    .where(eq(schema.messages.userId, userId))
+    .orderBy(desc(schema.messages.createdAt)).limit(HISTORY_MESSAGES);
+  past.reverse();
+
+  const messages: Anthropic.Beta.BetaMessageParam[] = [];
+  for (const m of past) {
+    const role = m.role === "assistant" ? "assistant" : "user";
+    // L'historique doit commencer par un message utilisateur
+    if (messages.length === 0 && role === "assistant") continue;
+    messages.push({ role, content: m.content });
+  }
+  messages.push({ role: "user", content: userText });
+
+  const client = new Anthropic({ apiKey: key.apiKey, maxRetries: 2, timeout: 120_000 });
+  const ctx: ToolCtx = { userId, icu, changedCalendar: false };
+  let reply = "";
+
+  try {
+    for (let i = 0; i < MAX_ITERATIONS; i++) {
+      const response = await client.beta.messages.create({
+        model: COACH_MODEL,
+        max_tokens: 16000,
+        betas: ["server-side-fallback-2026-07-01"],
+        fallbacks: "default",
+        output_config: { effort: "medium" },
+        system: [
+          { type: "text", text: COACH_CHARTER, cache_control: { type: "ephemeral" } },
+          { type: "text", text: `CONTEXTE DE L'ATHLÈTE\n${context}` },
+        ],
+        tools: TOOL_DEFS,
+        cache_control: { type: "ephemeral" },
+        messages,
+      });
+      await recordUsage(userId, response.model, response.usage, key.paidBy);
+
+      if (response.stop_reason === "refusal") {
+        reply = "Je ne peux pas répondre à cette demande. Reformulez-la ou posez une autre question sur votre entraînement.";
+        break;
+      }
+
+      messages.push({ role: "assistant", content: response.content });
+      const text = response.content
+        .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
+        .map((b) => b.text).join("\n").trim();
+      if (text) reply = text;
+
+      if (response.stop_reason === "pause_turn") continue;
+      if (response.stop_reason !== "tool_use") break;
+
+      const toolUses = response.content.filter((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === "tool_use");
+      const results: Anthropic.Beta.BetaToolResultBlockParam[] = await Promise.all(toolUses.map(async (t) => {
+        try {
+          return { type: "tool_result" as const, tool_use_id: t.id, content: await runTool(t.name, t.input, ctx) };
+        } catch (e) {
+          const msg = e instanceof ZodError ? `Entrée invalide : ${e.message}` : e instanceof Error ? e.message : String(e);
+          return { type: "tool_result" as const, tool_use_id: t.id, content: msg, is_error: true };
+        }
+      }));
+      messages.push({ role: "user", content: results });
+    }
+  } catch (e) {
+    if (e instanceof Anthropic.AuthenticationError) {
+      return { ok: false, error: "bad_key", message: key.paidBy === "user" ? "Votre clé Anthropic est refusée. Vérifiez-la dans les réglages." : "Le coach est momentanément indisponible." };
+    }
+    if (e instanceof Anthropic.RateLimitError || e instanceof Anthropic.APIError) {
+      console.error("Claude API", e);
+      return { ok: false, error: "unavailable", message: "Le coach est momentanément indisponible, réessayez dans une minute." };
+    }
+    throw e;
+  }
+
+  if (!reply) reply = "C'est fait.";
+  await db.insert(schema.messages).values([
+    { userId, role: "user", content: userText },
+    { userId, role: "assistant", content: reply, createdAt: new Date(Date.now() + 1) },
+  ]);
+  return { ok: true, reply, changedCalendar: ctx.changedCalendar };
+}
+
+export async function getHistory(userId: string) {
+  return db.select().from(schema.messages).where(eq(schema.messages.userId, userId)).orderBy(asc(schema.messages.createdAt));
+}

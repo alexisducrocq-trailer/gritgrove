@@ -1,0 +1,55 @@
+import "server-only";
+import { and, eq, sql } from "drizzle-orm";
+import { db, schema } from "@/db";
+import { decrypt } from "../crypto";
+
+// Prix en dollars par million de tokens (tarifs publics Anthropic, déc. 2026).
+const PRICES: Record<string, { in: number; out: number; cacheRead: number; cacheWrite: number }> = {
+  "claude-opus-5-5": { in: 4, out: 20, cacheRead: 0.2, cacheWrite: 5 },
+  "claude-sonnet-5-5": { in: 2, out: 10, cacheRead: 0.1, cacheWrite: 2.5 },
+  "claude-haiku-5-5": { in: 0.1, out: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },
+  "claude-opus-4-8": { in: 5, out: 25, cacheRead: 0.5, cacheWrite: 6.25 },
+  "claude-sonnet-5": { in: 2, out: 10, cacheRead: 0.2, cacheWrite: 2.5 },
+};
+const FALLBACK_PRICE = { in: 5, out: 25, cacheRead: 0.5, cacheWrite: 6.25 };
+
+export const COACH_MODEL = process.env.COACH_MODEL ?? "claude-opus-5-5";
+export const FREE_QUOTA_USD = Number(process.env.FREE_QUOTA_USD ?? "5");
+
+export type Usage = { input_tokens: number; output_tokens: number; cache_read_input_tokens?: number | null; cache_creation_input_tokens?: number | null };
+
+export function costMicroUsd(model: string, u: Usage): number {
+  const p = PRICES[model] ?? FALLBACK_PRICE;
+  const dollars =
+    (u.input_tokens * p.in + u.output_tokens * p.out +
+      (u.cache_read_input_tokens ?? 0) * p.cacheRead + (u.cache_creation_input_tokens ?? 0) * p.cacheWrite) / 1_000_000;
+  return Math.round(dollars * 1_000_000);
+}
+
+export async function recordUsage(userId: string, model: string, u: Usage, paidBy: "app" | "user") {
+  await db.insert(schema.aiUsage).values({
+    userId, model,
+    inputTokens: u.input_tokens, outputTokens: u.output_tokens,
+    cacheReadTokens: u.cache_read_input_tokens ?? 0, cacheWriteTokens: u.cache_creation_input_tokens ?? 0,
+    costMicroUsd: costMicroUsd(model, u), paidBy,
+  });
+}
+
+export async function appSpendUsd(userId: string): Promise<number> {
+  const [r] = await db.select({ s: sql<number>`coalesce(sum(${schema.aiUsage.costMicroUsd}),0)::bigint` })
+    .from(schema.aiUsage)
+    .where(and(eq(schema.aiUsage.userId, userId), eq(schema.aiUsage.paidBy, "app")));
+  return Number(r?.s ?? 0) / 1_000_000;
+}
+
+export type KeyChoice = { apiKey: string; paidBy: "app" | "user" } | { error: "quota" | "no_app_key" };
+
+/** Clé perso si l'utilisateur en a mis une, sinon la clé de l'app tant que le quota offert n'est pas épuisé. */
+export async function chooseKey(userId: string): Promise<KeyChoice> {
+  const [k] = await db.select().from(schema.userApiKeys).where(eq(schema.userApiKeys.userId, userId));
+  if (k) return { apiKey: decrypt(k.anthropicKeyEnc), paidBy: "user" };
+  const appKey = process.env.ANTHROPIC_API_KEY;
+  if (!appKey) return { error: "no_app_key" };
+  if ((await appSpendUsd(userId)) >= FREE_QUOTA_USD) return { error: "quota" };
+  return { apiKey: appKey, paidBy: "app" };
+}

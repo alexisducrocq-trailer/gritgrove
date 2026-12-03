@@ -1,0 +1,61 @@
+import { LegalLayout } from "@/components/legal-layout";
+
+export const metadata = { title: "Politique de confidentialité" };
+
+export default function Page() {
+  const contact = process.env.LEGAL_CONTACT_EMAIL ?? "[EMAIL DE CONTACT À COMPLÉTER]";
+  return (
+    <LegalLayout title="Politique de confidentialité" updated="3 décembre 2026">
+      <p>Cette page explique quelles données GritGrove utilise, pourquoi, où elles sont stockées et comment exercer vos droits.</p>
+
+      <h2>Responsable du traitement</h2>
+      <p>{process.env.LEGAL_EDITOR_NAME ?? "[NOM DE L'ÉDITEUR À COMPLÉTER]"}, joignable à {contact}.</p>
+
+      <h2>Données traitées</h2>
+      <ul>
+        <li>Compte : adresse email, date d&apos;inscription.</li>
+        <li>Profil : prénom (facultatif), objectif et date de course, niveau, disponibilités, matériel, contraintes que vous indiquez, notes retenues par le coach.</li>
+        <li>Données d&apos;entraînement et de santé lues sur intervals.icu avec votre accord : activités (durée, distance, dénivelé, charge, fréquence cardiaque, puissance), forme (fréquence cardiaque au repos, variabilité cardiaque, sommeil, ressenti), calendrier. Ces données sont lues au moment où le coach en a besoin et ne sont pas copiées dans notre base.</li>
+        <li>Conversation avec le coach et volume d&apos;utilisation du service.</li>
+        <li>Jeton de connexion intervals.icu et, si vous en ajoutez une, votre clé Anthropic : stockés chiffrés.</li>
+      </ul>
+
+      <h2>Finalités et bases légales</h2>
+      <ul>
+        <li>Fournir le service de coaching (exécution du contrat).</li>
+        <li>Analyser vos données de santé et d&apos;entraînement pour construire vos séances : votre consentement explicite, recueilli à l&apos;inscription et retirable à tout moment dans les réglages.</li>
+        <li>Vous envoyer les liens de connexion et répondre à vos demandes (exécution du contrat).</li>
+      </ul>
+      <p>Vos données ne sont jamais vendues ni utilisées à des fins publicitaires.</p>
+
+      <h2>Sous-traitants et lieux de traitement</h2>
+      <ul>
+        <li>Clever Cloud (France) : hébergement de l&apos;application et de la base de données.</li>
+        <li>Brevo (France) : envoi des emails de connexion.</li>
+        <li>
+          Anthropic PBC (États-Unis) : le modèle d&apos;IA Claude analyse le résumé de vos données transmis à chaque échange avec le coach. Ce transfert hors
+          de l&apos;Union européenne repose sur les garanties prévues par Anthropic (Data Privacy Framework et clauses contractuelles types). Anthropic
+          n&apos;utilise pas les données transmises par son API pour entraîner ses modèles.
+        </li>
+        <li>intervals.icu : service tiers que vous avez choisi et auquel vous nous donnez accès ; ses propres conditions s&apos;appliquent aux données qui y sont stockées.</li>
+      </ul>
+
+      <h2>Durées de conservation</h2>
+      <ul>
+        <li>Compte, profil et conversation : tant que le compte existe. Un compte inactif depuis 24 mois est supprimé après un email d&apos;avertissement.</li>
+        <li>Liens de connexion : 20 minutes. Sessions : 30 jours.</li>
+        <li>La suppression du compte efface immédiatement toutes ces données de notre base. Les sauvegardes sont écrasées sous 30 jours.</li>
+      </ul>
+
+      <h2>Vos droits</h2>
+      <p>
+        Vous pouvez accéder à vos données, les rectifier, les exporter (bouton Télécharger mes données), les effacer (bouton Supprimer mon compte), retirer
+        votre consentement (bouton Retirer mon accord santé) et vous opposer à un traitement. Pour toute demande : {contact}. Vous pouvez aussi adresser
+        une réclamation à la CNIL (cnil.fr).
+      </p>
+
+      <h2>Sécurité</h2>
+      <p>Connexions chiffrées (HTTPS), secrets chiffrés en base, connexion sans mot de passe, accès aux données limité au strict nécessaire.</p>
+    </LegalLayout>
+  );
+}

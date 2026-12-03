@@ -1,0 +1,123 @@
+import "server-only";
+import { schema } from "@/db";
+import type { IntervalsClient, IcuActivity, IcuWellness, IcuEvent } from "../intervals";
+import { EXTERNAL_PREFIX } from "../intervals";
+
+type Profile = typeof schema.profiles.$inferSelect;
+
+export function todayParis(offsetDays = 0): string {
+  const d = new Date(Date.now() + offsetDays * 86400_000);
+  return d.toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }); // YYYY-MM-DD
+}
+
+function fmtDuration(sec?: number) {
+  if (!sec) return "";
+  const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60);
+  return h ? `${h}h${String(m).padStart(2, "0")}` : `${m}min`;
+}
+
+export function activityLine(a: IcuActivity): string {
+  const parts = [
+    a.start_date_local.slice(0, 10), a.type, a.name ? `"${a.name}"` : "",
+    fmtDuration(a.moving_time),
+    a.distance ? `${(a.distance / 1000).toFixed(1)}km` : "",
+    a.total_elevation_gain ? `D+${Math.round(a.total_elevation_gain)}m` : "",
+    a.icu_training_load ? `charge ${Math.round(a.icu_training_load)}` : "",
+    a.average_heartrate ? `FCmoy ${Math.round(a.average_heartrate)}` : "",
+    a.icu_weighted_avg_watts ? `NP ${Math.round(a.icu_weighted_avg_watts)}W` : "",
+    a.icu_intensity ? `IF ${Math.round(a.icu_intensity)}%` : "",
+    a.icu_rpe ? `RPE ${a.icu_rpe}` : "",
+    `id ${a.id}`,
+  ];
+  return parts.filter(Boolean).join(" | ");
+}
+
+export function wellnessLine(w: IcuWellness): string {
+  const tsb = w.ctl != null && w.atl != null ? Math.round(w.ctl - w.atl) : null;
+  return [
+    w.id,
+    w.ctl != null ? `CTL ${Math.round(w.ctl)}` : "",
+    w.atl != null ? `ATL ${Math.round(w.atl)}` : "",
+    tsb != null ? `forme ${tsb}` : "",
+    w.restingHR ? `FCrepos ${w.restingHR}` : "",
+    w.hrv ? `HRV ${Math.round(w.hrv)}` : "",
+    w.sleepSecs ? `sommeil ${fmtDuration(w.sleepSecs)}` : "",
+    w.fatigue ? `fatigue ${w.fatigue}/4` : "",
+    w.soreness ? `courbatures ${w.soreness}/4` : "",
+  ].filter(Boolean).join(" | ");
+}
+
+export function eventLine(e: IcuEvent): string {
+  const mine = e.external_id?.startsWith(EXTERNAL_PREFIX) ? `GritGrove external_id=${e.external_id}` : "créée par l'athlète";
+  return [
+    e.start_date_local.slice(0, 10), e.category, e.type ?? "", e.name ? `"${e.name}"` : "",
+    fmtDuration(e.moving_time), `event_id ${e.id}`, mine,
+  ].filter(Boolean).join(" | ");
+}
+
+const DAY_LABELS: Record<string, string> = { lun: "lundi", mar: "mardi", mer: "mercredi", jeu: "jeudi", ven: "vendredi", sam: "samedi", dim: "dimanche" };
+
+export function profileText(p: Profile | undefined): string {
+  if (!p) return "Profil non renseigné.";
+  const lines: string[] = [];
+  if (p.firstName) lines.push(`Prénom : ${p.firstName}`);
+  lines.push(`Sport principal : ${p.sport}`);
+  if (p.goalName) {
+    const days = p.goalDate ? Math.round((Date.parse(p.goalDate) - Date.parse(todayParis())) / 86400_000) : null;
+    lines.push(`Objectif : ${p.goalName}${p.goalDate ? ` le ${p.goalDate} (dans ${days} jours, soit ${Math.floor((days ?? 0) / 7)} semaines)` : ""}${p.goalTarget ? `, visée : ${p.goalTarget}` : ""}`);
+  } else lines.push("Objectif : pas de course fixée, progression générale.");
+  if (p.experience) lines.push(`Niveau déclaré : ${p.experience}`);
+  if (p.weeklyVolume) lines.push(`Volume actuel déclaré : ${p.weeklyVolume}`);
+  if (p.availability) {
+    const days = Object.entries(p.availability.days ?? {})
+      .map(([d, m]) => `${DAY_LABELS[d] ?? d} ${m ? `${m} min` : "repos"}`).join(", ");
+    lines.push(`Disponibilités : ${days}`);
+    if (p.availability.longDay) lines.push(`Sortie longue de préférence le ${DAY_LABELS[p.availability.longDay] ?? p.availability.longDay}`);
+    if (p.availability.notes) lines.push(`Contraintes horaires : ${p.availability.notes}`);
+  }
+  if (p.equipment) {
+    const e = p.equipment;
+    lines.push(`Matériel et terrain : ${e.watch === "montre" ? "montre GPS" : e.watch === "telephone" ? "téléphone seulement" : "ni montre ni téléphone"}, home trainer ${e.homeTrainer ? "oui" : "non"}, tapis ${e.treadmill ? "oui" : "non"}, dénivelé accessible ${e.hills.replace("_", " ")}, circuit fermé ${e.closedCircuit ? "oui" : "non"}`);
+    if (e.clubSessions) lines.push(`Séances de club récurrentes : ${e.clubSessions}`);
+  }
+  if (p.coachNotes) lines.push(`Notes durables du coach :\n${p.coachNotes}`);
+  return lines.join("\n");
+}
+
+/** Contexte du jour envoyé au coach, résumé pour limiter tokens et données transmises. */
+export async function buildContext(profile: Profile | undefined, icu: IntervalsClient | null): Promise<string> {
+  const today = todayParis();
+  const weekday = new Date().toLocaleDateString("fr-FR", { weekday: "long", timeZone: "Europe/Paris" });
+  const out = [`Date du jour : ${weekday} ${today} (heure de Paris).`, "", "PROFIL", profileText(profile)];
+
+  if (!icu) {
+    out.push("", "intervals.icu n'est pas connecté : tu ne peux ni lire l'historique ni écrire de séances. Invite l'athlète à le connecter depuis l'app.");
+    return out.join("\n");
+  }
+  const [acts, well, evs] = await Promise.all([
+    icu.activities(todayParis(-42), today).catch(() => [] as IcuActivity[]),
+    icu.wellness(todayParis(-14), today).catch(() => [] as IcuWellness[]),
+    icu.events(today, todayParis(21)).catch(() => [] as IcuEvent[]),
+  ]);
+
+  // Synthèse hebdomadaire sur 6 semaines
+  const weeks = new Map<string, { n: number; sec: number; load: number; km: number }>();
+  for (const a of acts) {
+    const d = new Date(a.start_date_local.slice(0, 10));
+    const monday = new Date(d); monday.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    const k = monday.toISOString().slice(0, 10);
+    const w = weeks.get(k) ?? { n: 0, sec: 0, load: 0, km: 0 };
+    w.n++; w.sec += a.moving_time ?? 0; w.load += a.icu_training_load ?? 0; w.km += (a.distance ?? 0) / 1000;
+    weeks.set(k, w);
+  }
+  out.push("", "HISTORIQUE PAR SEMAINE (6 dernières semaines, semaine commençant le)");
+  if (weeks.size === 0) out.push("Aucune activité enregistrée : athlète débutant ou données pas encore synchronisées.");
+  for (const [k, w] of [...weeks.entries()].sort()) {
+    out.push(`${k} : ${w.n} séances, ${fmtDuration(w.sec)}, ${w.km.toFixed(0)} km, charge ${Math.round(w.load)}`);
+  }
+  const recent = acts.filter((a) => a.start_date_local.slice(0, 10) >= todayParis(-14));
+  out.push("", "ACTIVITÉS DES 14 DERNIERS JOURS", ...(recent.length ? recent.map(activityLine) : ["Aucune."]));
+  out.push("", "FORME ET SANTÉ (14 derniers jours)", ...(well.length ? well.map(wellnessLine) : ["Pas de données wellness."]));
+  out.push("", "CALENDRIER DES 21 PROCHAINS JOURS", ...(evs.length ? evs.map(eventLine) : ["Rien de planifié."]));
+  return out.join("\n");
+}
