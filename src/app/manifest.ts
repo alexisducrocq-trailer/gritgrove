@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Votre coach d'endurance connecté à intervals.icu",
     start_url: "/app",
     display: "standalone",
-    theme_color: "#17453A",
-    background_color: "#17453A",
+    theme_color: "#C65E33",
+    background_color: "#FDECDA",
     lang: "fr",
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },

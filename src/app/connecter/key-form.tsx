@@ -15,7 +15,7 @@ export function KeyForm() {
         <input id="apiKey" name="apiKey" type="password" className="input" required autoComplete="off" />
       </div>
       {state.error && <p className="text-sm text-rust-dark">{state.error}</p>}
-      <button className="btn-forest w-full" disabled={pending}>{pending ? "Vérification..." : "Connecter avec ma clé"}</button>
+      <button className="btn-bark w-full" disabled={pending}>{pending ? "Vérification..." : "Connecter avec ma clé"}</button>
     </form>
   );
 }

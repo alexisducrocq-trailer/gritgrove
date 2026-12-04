@@ -4,24 +4,22 @@ import Image from "next/image";
 export function Logo({ href = "/" }: { href?: string }) {
   return (
     <Link href={href} className="flex items-center gap-2">
-      <Image src="/gritgrove-icon.svg" alt="" width={32} height={32} priority />
-      <span className="font-display text-2xl font-bold leading-none">
-        <span className="text-forest">Grit</span><span className="text-rust">Grove</span>
-      </span>
-      <span className="ml-1 rounded-full bg-anis px-2 py-0.5 text-xs font-semibold text-forest">bêta</span>
+      <Image src="/gritgrove-mark.svg" alt="" width={42} height={30} priority />
+      <span className="font-display text-2xl font-extrabold leading-none tracking-tight text-bark">GritGrove</span>
+      <span className="ml-1 rounded-full bg-peach px-2 py-0.5 text-xs font-semibold text-bark">bêta</span>
     </Link>
   );
 }
 
 export function Footer() {
   return (
-    <footer className="mt-auto border-t border-forest/10 px-4 py-8 text-sm text-ink/60">
+    <footer className="mt-auto border-t border-bark/10 px-4 py-8 text-sm text-ink/60">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4">
         <p>GritGrove, version bêta. Les données sont hébergées en France.</p>
         <nav className="flex flex-wrap gap-4">
-          <Link href="/mentions-legales" className="hover:text-forest">Mentions légales</Link>
-          <Link href="/confidentialite" className="hover:text-forest">Confidentialité</Link>
-          <Link href="/cgu" className="hover:text-forest">CGU</Link>
+          <Link href="/mentions-legales" className="hover:text-bark">Mentions légales</Link>
+          <Link href="/confidentialite" className="hover:text-bark">Confidentialité</Link>
+          <Link href="/cgu" className="hover:text-bark">CGU</Link>
         </nav>
       </div>
     </footer>

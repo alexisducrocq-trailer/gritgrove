@@ -25,13 +25,13 @@ export default async function VerifierPage({ searchParams }: PageProps<"/auth/ve
       <div className="mb-8"><Logo /></div>
       {error || !token ? (
         <div className="card">
-          <h1 className="font-display text-2xl text-forest">Lien expiré ou déjà utilisé</h1>
+          <h1 className="font-display text-2xl text-bark">Lien expiré ou déjà utilisé</h1>
           <p className="mt-2 text-ink/75">Demandez un nouveau lien, il arrive en quelques secondes.</p>
           <a href="/connexion" className="btn-primary mt-6 w-full">Recevoir un nouveau lien</a>
         </div>
       ) : (
         <form action={confirm} className="card">
-          <h1 className="font-display text-2xl text-forest">Prêt à vous connecter</h1>
+          <h1 className="font-display text-2xl text-bark">Prêt à vous connecter</h1>
           <p className="mt-2 text-ink/75">Un clic pour ouvrir votre espace GritGrove sur cet appareil.</p>
           <input type="hidden" name="token" value={token} />
           <button type="submit" className="btn-primary mt-6 w-full">Me connecter</button>

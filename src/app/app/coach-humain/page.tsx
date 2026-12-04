@@ -38,14 +38,14 @@ export default async function CoachHumainPage({ searchParams }: PageProps<"/app/
     <div className="flex min-h-full flex-col">
       <AppHeader />
       <main className="mx-auto w-full max-w-xl space-y-5 px-4 py-8">
-        <h1 className="font-display text-3xl font-bold text-forest">Échanger avec Alexis</h1>
+        <h1 className="font-display text-3xl font-bold text-bark">Échanger avec Alexis</h1>
         <p className="text-ink/80">
           Alexis est coureur de trail et cycliste, et a créé GritGrove pour son propre entraînement. Si vous voulez un regard humain sur votre
           préparation, un doute sur votre objectif ou simplement en parler, écrivez-lui ici. Il vous répond par email.
         </p>
         {sp.envoye === "1" ? (
           <div className="card bg-cream">
-            <p className="font-semibold text-forest">Message envoyé</p>
+            <p className="font-semibold text-bark">Message envoyé</p>
             <p className="mt-1 text-sm text-ink/75">Alexis vous répondra directement par email, en général sous quelques jours.</p>
           </div>
         ) : (
@@ -56,7 +56,7 @@ export default async function CoachHumainPage({ searchParams }: PageProps<"/app/
             </div>
             {sp.erreur === "1" && <p className="text-sm text-rust-dark">Écrivez quelques mots avant d&apos;envoyer.</p>}
             <label className="flex gap-3 text-sm">
-              <input type="checkbox" name="share" defaultChecked className="mt-0.5 h-5 w-5 accent-forest" />
+              <input type="checkbox" name="share" defaultChecked className="mt-0.5 h-5 w-5 accent-bark" />
               <span>Joindre mon profil (objectif, disponibilités, matériel) pour qu&apos;il ait le contexte.</span>
             </label>
             <button className="btn-primary w-full">Envoyer à Alexis</button>

@@ -17,8 +17,8 @@ export type Initial = Partial<OnboardingInput> & { goalChoice?: Goal };
 function Choice({ active, onClick, title, sub }: { active: boolean; onClick: () => void; title: string; sub?: string }) {
   return (
     <button type="button" onClick={onClick}
-      className={`w-full rounded-xl border-2 p-4 text-left transition ${active ? "border-forest bg-cream" : "border-forest/15 bg-white hover:border-forest/40"}`}>
-      <span className="block font-semibold text-forest">{title}</span>
+      className={`w-full rounded-xl border-2 p-4 text-left transition ${active ? "border-bark bg-cream" : "border-bark/15 bg-white hover:border-bark/40"}`}>
+      <span className="block font-semibold text-bark">{title}</span>
       {sub && <span className="mt-0.5 block text-sm text-ink/70">{sub}</span>}
     </button>
   );
@@ -26,9 +26,9 @@ function Choice({ active, onClick, title, sub }: { active: boolean; onClick: () 
 
 function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
-    <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-forest/15 bg-white px-4 py-3">
+    <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-bark/15 bg-white px-4 py-3">
       <span>{label}</span>
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="h-5 w-5 accent-forest" />
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="h-5 w-5 accent-bark" />
     </label>
   );
 }
@@ -93,13 +93,13 @@ export function Wizard({ initial }: { initial: Initial }) {
     <div>
       <div className="mb-8 flex gap-2" aria-label={`Étape ${step + 1} sur 3`}>
         {[0, 1, 2].map((i) => (
-          <div key={i} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-rust" : "bg-forest/10"}`} />
+          <div key={i} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-rust" : "bg-bark/10"}`} />
         ))}
       </div>
 
       {step === 0 && (
         <section className="space-y-5">
-          <h1 className="font-display text-3xl font-bold text-forest">Quel est votre objectif ?</h1>
+          <h1 className="font-display text-3xl font-bold text-bark">Quel est votre objectif ?</h1>
           <div className="space-y-3">
             <Choice active={goal === "paris"} onClick={() => setGoal("paris")} title="Marathon de Paris" sub="Dimanche 4 avril 2027" />
             <Choice active={goal === "autre"} onClick={() => setGoal("autre")} title="Une autre course" sub="Route, trail, vélo, triathlon..." />
@@ -178,13 +178,13 @@ export function Wizard({ initial }: { initial: Initial }) {
 
       {step === 1 && (
         <section className="space-y-5">
-          <h1 className="font-display text-3xl font-bold text-forest">Combien de temps avez-vous chaque jour ?</h1>
+          <h1 className="font-display text-3xl font-bold text-bark">Combien de temps avez-vous chaque jour ?</h1>
           <p className="text-ink/75">Indiquez le temps que vous pouvez vraiment y consacrer, trajet compris. Le coach ne dépassera pas.</p>
           <div className="space-y-2">
             {DAYS.map(([key, label]) => (
-              <div key={key} className="flex items-center justify-between gap-3 rounded-xl border border-forest/15 bg-white px-4 py-2">
+              <div key={key} className="flex items-center justify-between gap-3 rounded-xl border border-bark/15 bg-white px-4 py-2">
                 <span className="font-medium">{label}</span>
-                <select aria-label={`Temps disponible le ${label}`} className="rounded-lg border border-forest/20 px-3 py-2"
+                <select aria-label={`Temps disponible le ${label}`} className="rounded-lg border border-bark/20 px-3 py-2"
                   value={days[key]} onChange={(e) => setDays({ ...days, [key]: Number(e.target.value) })}>
                   {MINUTES.map((m) => <option key={m} value={m}>{m === 0 ? "Repos" : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? String(m % 60).padStart(2, "0") : ""}`}</option>)}
                 </select>
@@ -208,7 +208,7 @@ export function Wizard({ initial }: { initial: Initial }) {
 
       {step === 2 && (
         <section className="space-y-5">
-          <h1 className="font-display text-3xl font-bold text-forest">Votre matériel et votre terrain</h1>
+          <h1 className="font-display text-3xl font-bold text-bark">Votre matériel et votre terrain</h1>
           <div>
             <p className="label">Pour enregistrer vos séances</p>
             <div className="grid gap-2 sm:grid-cols-3">
@@ -234,8 +234,8 @@ export function Wizard({ initial }: { initial: Initial }) {
             <label className="label" htmlFor="club">Séances de club régulières <span className="font-normal text-ink/50">(facultatif)</span></label>
             <input id="club" className="input" value={clubSessions} onChange={(e) => setClubSessions(e.target.value)} placeholder="Ex. fractionné le mercredi à 19 h 30" />
           </div>
-          <label className="flex cursor-pointer gap-3 rounded-xl border border-forest/15 bg-white p-4 text-sm">
-            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-forest" />
+          <label className="flex cursor-pointer gap-3 rounded-xl border border-bark/15 bg-white p-4 text-sm">
+            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-bark" />
             <span>
               J&apos;accepte que GritGrove lise mes données d&apos;entraînement et de santé (fréquence cardiaque, sommeil, forme) sur intervals.icu
               pour me coacher. Elles sont analysées par le modèle d&apos;IA Claude d&apos;Anthropic (États-Unis) et ne sont jamais revendues. Je peux

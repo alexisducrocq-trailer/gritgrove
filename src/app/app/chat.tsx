@@ -68,8 +68,8 @@ export function Chat({ initial, firstName, connected, hasPlan }: { initial: Msg[
 
   return (
     <div className="card flex h-full min-h-[28rem] flex-col p-0">
-      <div className="border-b border-forest/10 px-5 py-3">
-        <h2 className="font-display text-lg text-forest">Votre coach</h2>
+      <div className="border-b border-bark/10 px-5 py-3">
+        <h2 className="font-display text-lg text-bark">Votre coach</h2>
         <p className="text-xs text-ink/50">Il lit vos séances et écrit les prochaines dans votre calendrier.</p>
       </div>
       <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
@@ -85,7 +85,7 @@ export function Chat({ initial, firstName, connected, hasPlan }: { initial: Msg[
         )}
         {msgs.map((m, i) => (
           <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
-            <div className={`max-w-[88%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${m.role === "user" ? "bg-forest text-white" : "bg-sand text-ink"}`}>
+            <div className={`max-w-[88%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${m.role === "user" ? "bg-bark text-white" : "bg-sand text-ink"}`}>
               {m.role === "assistant" ? <Rich text={m.content} /> : m.content}
             </div>
           </div>
@@ -105,10 +105,10 @@ export function Chat({ initial, firstName, connected, hasPlan }: { initial: Msg[
       <div className="flex flex-wrap gap-2 px-5 pb-2">
         {suggestions.map((s) => (
           <button key={s} type="button" disabled={pending} onClick={() => send(s)}
-            className="rounded-full border border-forest/20 bg-white px-3 py-1 text-xs text-forest hover:bg-cream disabled:opacity-50">{s}</button>
+            className="rounded-full border border-bark/20 bg-white px-3 py-1 text-xs text-bark hover:bg-cream disabled:opacity-50">{s}</button>
         ))}
       </div>
-      <form className="flex gap-2 border-t border-forest/10 p-3" onSubmit={(e) => { e.preventDefault(); send(input); }}>
+      <form className="flex gap-2 border-t border-bark/10 p-3" onSubmit={(e) => { e.preventDefault(); send(input); }}>
         <textarea value={input} onChange={(e) => setInput(e.target.value)} rows={1} placeholder="Écrivez au coach..."
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input); } }}
           className="input min-h-11 resize-none py-2.5" aria-label="Message au coach" />

@@ -25,7 +25,7 @@ export default async function ConnecterPage({ searchParams }: PageProps<"/connec
       <header className="mx-auto w-full max-w-xl px-4 py-5"><Logo href="/app" /></header>
       <main className="mx-auto w-full max-w-xl space-y-6 px-4 pb-16">
         <div>
-          <h1 className="font-display text-3xl font-bold text-forest">Reliez vos séances</h1>
+          <h1 className="font-display text-3xl font-bold text-bark">Reliez vos séances</h1>
           <p className="mt-2 text-ink/75">
             GritGrove lit vos entraînements sur intervals.icu, un service gratuit qui rassemble les données de votre montre ou de Strava.
             C&apos;est aussi par là que vos séances partent vers votre montre.
@@ -39,14 +39,14 @@ export default async function ConnecterPage({ searchParams }: PageProps<"/connec
 
         <ol className="space-y-4">
           <li className="card">
-            <h2 className="font-semibold text-forest">1. Créez votre compte intervals.icu</h2>
+            <h2 className="font-semibold text-bark">1. Créez votre compte intervals.icu</h2>
             <p className="mt-1 text-sm text-ink/75">
               Si vous n&apos;en avez pas encore, inscrivez-vous sur <a href="https://intervals.icu" target="_blank" rel="noopener" className="underline">intervals.icu</a>.
               C&apos;est gratuit et ça prend une minute. Revenez ensuite sur cette page.
             </p>
           </li>
           <li className="card">
-            <h2 className="font-semibold text-forest">2. Reliez votre {watch === "montre" ? "montre" : "application"}</h2>
+            <h2 className="font-semibold text-bark">2. Reliez votre {watch === "montre" ? "montre" : "application"}</h2>
             {watch === "montre" ? (
               <p className="mt-1 text-sm text-ink/75">
                 Dans intervals.icu, ouvrez Settings puis la section Connections, et connectez la marque de votre montre (Garmin, Coros, Suunto, Polar,
@@ -62,7 +62,7 @@ export default async function ConnecterPage({ searchParams }: PageProps<"/connec
             )}
           </li>
           <li className="card">
-            <h2 className="font-semibold text-forest">3. Autorisez GritGrove</h2>
+            <h2 className="font-semibold text-bark">3. Autorisez GritGrove</h2>
             {oauthReady ? (
               <>
                 <p className="mt-1 text-sm text-ink/75">
@@ -75,7 +75,7 @@ export default async function ConnecterPage({ searchParams }: PageProps<"/connec
               <p className="mt-1 text-sm text-ink/75">La connexion en un clic arrive très bientôt. En attendant, utilisez la clé API ci-dessous.</p>
             )}
             <details className="mt-4 text-sm" open={!oauthReady}>
-              <summary className="cursor-pointer font-medium text-forest">Se connecter avec une clé API</summary>
+              <summary className="cursor-pointer font-medium text-bark">Se connecter avec une clé API</summary>
               <p className="mt-2 text-ink/75">
                 Dans intervals.icu, ouvrez Settings, descendez jusqu&apos;à Developer Settings et cliquez sur API Key pour l&apos;afficher. Votre identifiant
                 athlète (format i123456) est indiqué juste au-dessus. Copiez les deux ici.

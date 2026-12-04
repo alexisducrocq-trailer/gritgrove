@@ -7,7 +7,7 @@ export function LoginForm() {
   if (state.status === "sent") {
     return (
       <div className="card bg-cream">
-        <h2 className="font-display text-xl text-forest">Regardez vos emails</h2>
+        <h2 className="font-display text-xl text-bark">Regardez vos emails</h2>
         <p className="mt-2 text-ink/80">
           Si l&apos;adresse est valide, un lien de connexion vient de partir. Il est valable 20 minutes. Pensez à vérifier les indésirables.
         </p>

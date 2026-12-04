@@ -74,7 +74,7 @@ export default async function AppPage() {
       <AppHeader />
       <main className="mx-auto grid w-full max-w-6xl flex-1 gap-6 px-4 py-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <section className="space-y-4">
-          <div className="card bg-forest text-white">
+          <div className="card bg-bark text-white">
             <p className="text-sm text-white/70">{profile.firstName ? `${profile.firstName}, ` : ""}{profile.goalName ?? "Objectif : progresser"}</p>
             {daysToGoal != null && daysToGoal >= 0 ? (
               <p className="font-display text-3xl">J-{daysToGoal} <span className="text-lg text-white/70">({Math.floor(daysToGoal / 7)} semaines)</span></p>
@@ -85,14 +85,14 @@ export default async function AppPage() {
               <div className="mt-3 grid grid-cols-3 gap-2 text-center text-sm">
                 <div className="rounded-lg bg-white/10 p-2"><p className="text-white/60">Condition</p><p className="text-xl font-semibold">{Math.round(latest.ctl!)}</p></div>
                 <div className="rounded-lg bg-white/10 p-2"><p className="text-white/60">Fatigue</p><p className="text-xl font-semibold">{Math.round(latest.atl ?? 0)}</p></div>
-                <div className="rounded-lg bg-white/10 p-2"><p className="text-white/60">Fraîcheur</p><p className="text-xl font-semibold text-anis">{Math.round((latest.ctl ?? 0) - (latest.atl ?? 0))}</p></div>
+                <div className="rounded-lg bg-white/10 p-2"><p className="text-white/60">Fraîcheur</p><p className="text-xl font-semibold text-peach">{Math.round((latest.ctl ?? 0) - (latest.atl ?? 0))}</p></div>
               </div>
             )}
           </div>
 
           {!conn || icuError === "expired" || conn.status === "expired" ? (
             <div className="card border-rust/30 bg-cream">
-              <p className="font-semibold text-forest">{conn ? "Connexion intervals.icu expirée" : "intervals.icu n'est pas encore relié"}</p>
+              <p className="font-semibold text-bark">{conn ? "Connexion intervals.icu expirée" : "intervals.icu n'est pas encore relié"}</p>
               <p className="mt-1 text-sm text-ink/75">Sans lui, le coach ne voit pas vos séances et ne peut rien envoyer sur votre montre.</p>
               <Link href="/connecter" className="btn-primary mt-3">Relier intervals.icu</Link>
             </div>
@@ -102,8 +102,8 @@ export default async function AppPage() {
 
           {[0, 1].map((w) => (
             <div key={w} className="card p-0">
-              <h2 className="border-b border-forest/10 px-5 py-3 font-display text-lg text-forest">{w === 0 ? "Cette semaine" : "Semaine prochaine"}</h2>
-              <ul className="divide-y divide-forest/5">
+              <h2 className="border-b border-bark/10 px-5 py-3 font-display text-lg text-bark">{w === 0 ? "Cette semaine" : "Semaine prochaine"}</h2>
+              <ul className="divide-y divide-bark/5">
                 {days.slice(w * 7, w * 7 + 7).map((d) => {
                   const isToday = d.date === today;
                   const past = d.date < today;
@@ -113,7 +113,7 @@ export default async function AppPage() {
                       <div className="min-w-0 flex-1 space-y-1">
                         {d.done.map((a) => (
                           <p key={a.id} className="truncate">
-                            <span className="mr-1.5 inline-block rounded bg-anis px-1.5 text-xs font-semibold text-forest">fait</span>
+                            <span className="mr-1.5 inline-block rounded bg-peach px-1.5 text-xs font-semibold text-bark">fait</span>
                             {a.name ?? a.type} <span className="text-ink/50">{fmtMin(a.moving_time)}{a.distance ? `, ${(a.distance / 1000).toFixed(1)} km` : ""}</span>
                           </p>
                         ))}
@@ -121,7 +121,7 @@ export default async function AppPage() {
                           <details key={e.id} className="group">
                             <summary className={`cursor-pointer list-none truncate ${past ? "text-ink/40 line-through" : ""}`}>
                               {e.category === "WORKOUT" && (
-                                <span className={`mr-1.5 inline-block rounded px-1.5 text-xs font-semibold ${e.external_id?.startsWith(EXTERNAL_PREFIX) ? "bg-forest text-white" : "bg-forest/10 text-forest"}`}>prévu</span>
+                                <span className={`mr-1.5 inline-block rounded px-1.5 text-xs font-semibold ${e.external_id?.startsWith(EXTERNAL_PREFIX) ? "bg-bark text-white" : "bg-bark/10 text-bark"}`}>prévu</span>
                               )}
                               {e.category.startsWith("RACE") && <span className="mr-1.5 inline-block rounded bg-rust px-1.5 text-xs font-semibold text-white">course</span>}
                               {e.name ?? e.type} <span className="text-ink/50">{fmtMin(e.moving_time)}</span>
