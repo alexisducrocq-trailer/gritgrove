@@ -11,7 +11,7 @@ export async function sendLink(_prev: LoginState, form: FormData): Promise<Login
     await requestLoginLink(parsed.data);
   } catch (e) {
     console.error(e);
-    return { status: "error", message: "L'envoi a échoué. Réessayez dans un instant." };
+    return { status: "error", message: "L'envoi a échoué. Réessaie dans un instant." };
   }
   return { status: "sent" };
 }

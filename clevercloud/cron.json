@@ -1,0 +1,4 @@
+[
+  "0 14 * * 5 $ROOT/clevercloud/rappel.sh",
+  "0 15 * * 5 $ROOT/clevercloud/rappel.sh"
+]

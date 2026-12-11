@@ -17,7 +17,7 @@ export async function saveAnthropicKey(_p: KeyState, form: FormData): Promise<Ke
     await new Anthropic({ apiKey: key, maxRetries: 0, timeout: 20_000 }).models.list({ limit: 1 });
   } catch (e) {
     if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return { error: "Anthropic refuse cette clé." };
-    return { error: "Impossible de vérifier la clé pour le moment, réessayez." };
+    return { error: "Impossible de vérifier la clé pour le moment, réessaie." };
   }
   const values = { userId: user.id, anthropicKeyEnc: encrypt(key), createdAt: new Date() };
   await db.insert(schema.userApiKeys).values(values).onConflictDoUpdate({ target: schema.userApiKeys.userId, set: values });
@@ -63,4 +63,10 @@ export async function deleteAccount(form: FormData) {
 export async function signOut() {
   await logout();
   redirect("/");
+}
+
+export async function setReminders(form: FormData) {
+  const user = await requireUser();
+  await db.update(schema.users).set({ remindersEnabled: form.get("enabled") === "1" }).where(eq(schema.users.id, user.id));
+  revalidatePath("/app/reglages");
 }

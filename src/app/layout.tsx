@@ -6,8 +6,8 @@ const poppins = Poppins({ variable: "--font-poppins", subsets: ["latin"], weight
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: "GritGrove, votre coach pour préparer le marathon de Paris", template: "%s | GritGrove" },
-  description: "Un coach d'endurance qui lit vos séances et votre forme sur intervals.icu, tient compte de vos horaires et écrit vos entraînements directement sur votre montre. Bêta gratuite.",
+  title: { default: "GritGrove, ton coach pour préparer le marathon de Paris", template: "%s | GritGrove" },
+  description: "Un coach d'endurance qui lit tes séances et ta forme sur intervals.icu, tient compte de tes horaires et t'envoie tes entraînements directement sur ta montre. Bêta gratuite.",
   applicationName: "GritGrove",
   appleWebApp: { title: "GritGrove", capable: true, statusBarStyle: "default" },
   icons: { apple: "/apple-touch-icon.png" },

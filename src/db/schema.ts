@@ -1,5 +1,5 @@
 import {
-  pgTable, uuid, text, timestamp, integer, jsonb, date, index, bigint,
+  boolean, pgTable, uuid, text, timestamp, integer, jsonb, date, index, bigint,
 } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
@@ -8,6 +8,9 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   consentHealthAt: timestamp("consent_health_at", { withTimezone: true }),
   consentVersion: text("consent_version"),
+  lastActiveAt: timestamp("last_active_at", { withTimezone: true }).notNull().defaultNow(),
+  lastReminderAt: timestamp("last_reminder_at", { withTimezone: true }),
+  remindersEnabled: boolean("reminders_enabled").notNull().default(true),
 });
 
 export const loginTokens = pgTable("login_tokens", {
@@ -100,3 +103,24 @@ export const coachContactRequests = pgTable("coach_contact_requests", {
   message: text("message").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export type ProposedWorkout = {
+  date: string;            // YYYY-MM-DD
+  sport: string;           // type intervals.icu (Run, Ride...)
+  name: string;
+  description: string;
+  duration_minutes: number;
+  external_id?: string;    // séance GritGrove existante à remplacer
+};
+
+export const planProposals = pgTable("plan_proposals", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  status: text("status").notNull().default("draft"), // "draft" | "accepted" | "discarded"
+  summary: text("summary").notNull(),
+  workouts: jsonb("workouts").$type<ProposedWorkout[]>().notNull(),
+  removals: jsonb("removals").$type<{ event_id: number; label: string }[]>().notNull().default([]),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+}, (t) => [index("plan_proposals_user_idx").on(t.userId, t.status)]);

@@ -44,7 +44,7 @@ export function Wizard({ initial }: { initial: Initial }) {
   const [goalDate, setGoalDate] = useState(initial.goalChoice === "autre" ? initial.goalDate ?? "" : "");
   const [sport, setSport] = useState<OnboardingInput["sport"]>(initial.sport ?? "course");
   const [goalTarget, setGoalTarget] = useState(initial.goalTarget ?? "");
-  const [experience, setExperience] = useState<OnboardingInput["experience"]>(initial.experience ?? "premier_marathon");
+  const [experience, setExperience] = useState<OnboardingInput["experience"]>(initial.experience ?? "debutant");
   const [weeklyVolume, setWeeklyVolume] = useState(initial.weeklyVolume ?? "");
 
   const [days, setDays] = useState<Record<Day, number>>(
@@ -99,7 +99,7 @@ export function Wizard({ initial }: { initial: Initial }) {
 
       {step === 0 && (
         <section className="space-y-5">
-          <h1 className="font-display text-3xl font-bold text-bark">Quel est votre objectif ?</h1>
+          <h1 className="font-display text-3xl font-bold text-bark">Quel est ton objectif ?</h1>
           <div className="space-y-3">
             <Choice active={goal === "paris"} onClick={() => setGoal("paris")} title="Marathon de Paris" sub="Dimanche 4 avril 2027" />
             <Choice active={goal === "autre"} onClick={() => setGoal("autre")} title="Une autre course" sub="Route, trail, vélo, triathlon..." />
@@ -144,7 +144,7 @@ export function Wizard({ initial }: { initial: Initial }) {
           )}
 
           <div>
-            <p className="label">Où en êtes-vous ?</p>
+            <p className="label">Où en es-tu ?</p>
             <div className="grid gap-2 sm:grid-cols-3">
               <Choice active={experience === "debutant"} onClick={() => setExperience("debutant")} title="Je débute" sub="Peu ou pas de pratique régulière" />
               <Choice active={experience === "premier_marathon"} onClick={() => setExperience("premier_marathon")} title={isMarathon ? "Premier marathon" : "Je pratique déjà"} sub={isMarathon ? "Je cours déjà, jamais 42 km" : "Régulièrement, sans plan"} />
@@ -165,12 +165,12 @@ export function Wizard({ initial }: { initial: Initial }) {
               </select>
             </div>
             <div>
-              <label className="label" htmlFor="target">Votre visée <span className="font-normal text-ink/50">(facultatif)</span></label>
+              <label className="label" htmlFor="target">Ta visée <span className="font-normal text-ink/50">(facultatif)</span></label>
               <input id="target" className="input" value={goalTarget} onChange={(e) => setGoalTarget(e.target.value)} placeholder={isMarathon ? "Ex. finir, moins de 4 h" : "Ex. finir, top 100"} />
             </div>
           </div>
           <div>
-            <label className="label" htmlFor="firstName">Votre prénom <span className="font-normal text-ink/50">(facultatif)</span></label>
+            <label className="label" htmlFor="firstName">Ton prénom <span className="font-normal text-ink/50">(facultatif)</span></label>
             <input id="firstName" className="input" value={firstName} onChange={(e) => setFirstName(e.target.value)} autoComplete="given-name" />
           </div>
         </section>
@@ -178,8 +178,8 @@ export function Wizard({ initial }: { initial: Initial }) {
 
       {step === 1 && (
         <section className="space-y-5">
-          <h1 className="font-display text-3xl font-bold text-bark">Combien de temps avez-vous chaque jour ?</h1>
-          <p className="text-ink/75">Indiquez le temps que vous pouvez vraiment y consacrer, trajet compris. Le coach ne dépassera pas.</p>
+          <h1 className="font-display text-3xl font-bold text-bark">Combien de temps as-tu chaque jour ?</h1>
+          <p className="text-ink/75">Indique le temps que tu peux vraiment y consacrer, trajet compris. Le coach ne dépassera pas.</p>
           <div className="space-y-2">
             {DAYS.map(([key, label]) => (
               <div key={key} className="flex items-center justify-between gap-3 rounded-xl border border-bark/15 bg-white px-4 py-2">
@@ -208,9 +208,9 @@ export function Wizard({ initial }: { initial: Initial }) {
 
       {step === 2 && (
         <section className="space-y-5">
-          <h1 className="font-display text-3xl font-bold text-bark">Votre matériel et votre terrain</h1>
+          <h1 className="font-display text-3xl font-bold text-bark">Ton matériel et ton terrain</h1>
           <div>
-            <p className="label">Pour enregistrer vos séances</p>
+            <p className="label">Pour enregistrer tes séances</p>
             <div className="grid gap-2 sm:grid-cols-3">
               <Choice active={watch === "montre"} onClick={() => setWatch("montre")} title="Une montre GPS" sub="Garmin, Coros, Suunto, Polar..." />
               <Choice active={watch === "telephone"} onClick={() => setWatch("telephone")} title="Mon téléphone" sub="Strava ou une autre app" />
@@ -223,7 +223,7 @@ export function Wizard({ initial }: { initial: Initial }) {
             <Toggle checked={closedCircuit} onChange={setClosedCircuit} label="J'ai une piste ou un circuit fermé à proximité" />
           </div>
           <div>
-            <label className="label" htmlFor="hills">Des côtes près de chez vous ?</label>
+            <label className="label" htmlFor="hills">Des côtes près de chez toi ?</label>
             <select id="hills" className="input" value={hills} onChange={(e) => setHills(e.target.value as OnboardingInput["hills"])}>
               <option value="aucun">Non, c&apos;est tout plat</option>
               <option value="un_peu">Quelques côtes</option>

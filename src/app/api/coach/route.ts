@@ -12,18 +12,18 @@ const inFlight = new Set<string>();
 
 export async function POST(req: NextRequest) {
   const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ ok: false, message: "Session expirée, reconnectez-vous." }, { status: 401 });
-  if (!user.consentHealthAt) return NextResponse.json({ ok: false, message: "Terminez d'abord votre profil." }, { status: 403 });
+  if (!user) return NextResponse.json({ ok: false, message: "Session expirée, reconnecte-toi." }, { status: 401 });
+  if (!user.consentHealthAt) return NextResponse.json({ ok: false, message: "Termine d'abord ton profil." }, { status: 403 });
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ ok: false, message: "Message vide." }, { status: 400 });
-  if (inFlight.has(user.id)) return NextResponse.json({ ok: false, message: "Le coach répond déjà à votre message précédent." }, { status: 429 });
+  if (inFlight.has(user.id)) return NextResponse.json({ ok: false, message: "Le coach répond déjà à ton message précédent." }, { status: 429 });
   inFlight.add(user.id);
   try {
     const result = await askCoach(user.id, parsed.data.message);
     return NextResponse.json(result, { status: result.ok ? 200 : 400 });
   } catch (e) {
     console.error("coach", e);
-    return NextResponse.json({ ok: false, message: "Une erreur est survenue. Réessayez." }, { status: 500 });
+    return NextResponse.json({ ok: false, message: "Une erreur est survenue. Réessaie." }, { status: 500 });
   } finally {
     inFlight.delete(user.id);
   }

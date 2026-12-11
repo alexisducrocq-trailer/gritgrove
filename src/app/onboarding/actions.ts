@@ -35,7 +35,7 @@ export async function saveOnboarding(input: OnboardingInput): Promise<{ error?: 
   const parsed = Onboarding.safeParse(input);
   if (!parsed.success) {
     return { error: parsed.error.issues.some((i) => i.path[0] === "consent")
-      ? "Votre accord est nécessaire pour que le coach lise vos données d'entraînement."
+      ? "Ton accord est nécessaire pour que le coach lise tes données d'entraînement."
       : "Certaines réponses sont incomplètes." };
   }
   const d = parsed.data;

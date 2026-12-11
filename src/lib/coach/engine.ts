@@ -8,21 +8,24 @@ import { COACH_CHARTER } from "./prompt";
 import { buildContext } from "./context";
 import { TOOL_DEFS, runTool, type ToolCtx } from "./tools";
 import { COACH_MODEL, chooseKey, recordUsage } from "./billing";
+import { getDraft } from "./proposals";
+import { touchActivity } from "../activity";
 
 const MAX_ITERATIONS = 10;
 const HISTORY_MESSAGES = 30;
 
 export type CoachResult =
-  | { ok: true; reply: string; changedCalendar: boolean }
+  | { ok: true; reply: string; proposalChanged: boolean }
   | { ok: false; error: "quota" | "no_app_key" | "bad_key" | "intervals_expired" | "unavailable"; message: string };
 
 export async function askCoach(userId: string, userText: string): Promise<CoachResult> {
+  await touchActivity(userId);
   const key = await chooseKey(userId);
   if ("error" in key) {
     return {
       ok: false, error: key.error,
       message: key.error === "quota"
-        ? "Le quota offert pendant la bêta est épuisé. Ajoutez votre propre clé Anthropic dans les réglages pour continuer."
+        ? "Le quota offert pendant la bêta est épuisé. Ajoute ta propre clé Anthropic dans les réglages pour continuer."
         : "Le coach n'est pas encore configuré sur ce serveur.",
     };
   }
@@ -33,9 +36,13 @@ export async function askCoach(userId: string, userText: string): Promise<CoachR
   let context: string;
   try {
     context = await buildContext(profile, icu);
+    const draft = await getDraft(userId);
+    context += draft
+      ? `\n\nPROPOSITION EN ATTENTE DE VALIDATION (l'athlète la voit dans l'app)\n${draft.summary}\n${draft.workouts.map((w) => `${w.date} | ${w.sport} | "${w.name}" | ${w.duration_minutes}min${w.external_id ? ` | remplace ${w.external_id}` : ""}\n${w.description}`).join("\n\n")}${draft.removals.length ? `\nRetraits : ${draft.removals.map((r) => r.label).join(", ")}` : ""}`
+      : "\n\nAucune proposition en attente.";
   } catch (e) {
     if (e instanceof IntervalsAuthError) {
-      return { ok: false, error: "intervals_expired", message: "La connexion à intervals.icu a expiré. Reconnectez-la pour que le coach puisse lire vos données." };
+      return { ok: false, error: "intervals_expired", message: "La connexion à intervals.icu a expiré. Reconnecte-la pour que le coach puisse lire tes données." };
     }
     throw e;
   }
@@ -55,7 +62,7 @@ export async function askCoach(userId: string, userText: string): Promise<CoachR
   messages.push({ role: "user", content: userText });
 
   const client = new Anthropic({ apiKey: key.apiKey, maxRetries: 2, timeout: 120_000 });
-  const ctx: ToolCtx = { userId, icu, changedCalendar: false };
+  const ctx: ToolCtx = { userId, icu, proposalChanged: false };
   let reply = "";
 
   try {
@@ -77,7 +84,7 @@ export async function askCoach(userId: string, userText: string): Promise<CoachR
       await recordUsage(userId, response.model, response.usage, key.paidBy);
 
       if (response.stop_reason === "refusal") {
-        reply = "Je ne peux pas répondre à cette demande. Reformulez-la ou posez une autre question sur votre entraînement.";
+        reply = "Je ne peux pas répondre à cette demande. Reformule-la ou pose-moi une autre question sur ton entraînement.";
         break;
       }
 
@@ -103,11 +110,11 @@ export async function askCoach(userId: string, userText: string): Promise<CoachR
     }
   } catch (e) {
     if (e instanceof Anthropic.AuthenticationError) {
-      return { ok: false, error: "bad_key", message: key.paidBy === "user" ? "Votre clé Anthropic est refusée. Vérifiez-la dans les réglages." : "Le coach est momentanément indisponible." };
+      return { ok: false, error: "bad_key", message: key.paidBy === "user" ? "Ta clé Anthropic est refusée. Vérifie-la dans les réglages." : "Le coach est momentanément indisponible." };
     }
     if (e instanceof Anthropic.RateLimitError || e instanceof Anthropic.APIError) {
       console.error("Claude API", e);
-      return { ok: false, error: "unavailable", message: "Le coach est momentanément indisponible, réessayez dans une minute." };
+      return { ok: false, error: "unavailable", message: "Le coach est momentanément indisponible, réessaie dans une minute." };
     }
     throw e;
   }
@@ -117,7 +124,7 @@ export async function askCoach(userId: string, userText: string): Promise<CoachR
     { userId, role: "user", content: userText },
     { userId, role: "assistant", content: reply, createdAt: new Date(Date.now() + 1) },
   ]);
-  return { ok: true, reply, changedCalendar: ctx.changedCalendar };
+  return { ok: true, reply, proposalChanged: ctx.proposalChanged };
 }
 
 export async function getHistory(userId: string) {

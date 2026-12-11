@@ -40,21 +40,21 @@ export default async function CoachHumainPage({ searchParams }: PageProps<"/app/
       <main className="mx-auto w-full max-w-xl space-y-5 px-4 py-8">
         <h1 className="font-display text-3xl font-bold text-bark">Échanger avec Alexis</h1>
         <p className="text-ink/80">
-          Alexis est coureur de trail et cycliste, et a créé GritGrove pour son propre entraînement. Si vous voulez un regard humain sur votre
-          préparation, un doute sur votre objectif ou simplement en parler, écrivez-lui ici. Il vous répond par email.
+          Alexis est coureur de trail et cycliste, et a créé GritGrove pour son propre entraînement. Si tu veux un regard humain sur ta
+          préparation, un doute sur ton objectif ou simplement en parler, écris-lui ici. Il te répond par email.
         </p>
         {sp.envoye === "1" ? (
           <div className="card bg-cream">
             <p className="font-semibold text-bark">Message envoyé</p>
-            <p className="mt-1 text-sm text-ink/75">Alexis vous répondra directement par email, en général sous quelques jours.</p>
+            <p className="mt-1 text-sm text-ink/75">Alexis te répondra directement par email, en général sous quelques jours.</p>
           </div>
         ) : (
           <form action={sendRequest} className="card space-y-4">
             <div>
-              <label className="label" htmlFor="message">Votre message</label>
-              <textarea id="message" name="message" required minLength={5} className="input min-h-36" placeholder="Ex. Je vise moins de 4 h mais je n'ai jamais dépassé le semi, qu'en pensez-vous ?" />
+              <label className="label" htmlFor="message">Ton message</label>
+              <textarea id="message" name="message" required minLength={5} className="input min-h-36" placeholder="Ex. Je vise moins de 4 h mais je n'ai jamais dépassé le semi, qu'en penses-tu ?" />
             </div>
-            {sp.erreur === "1" && <p className="text-sm text-rust-dark">Écrivez quelques mots avant d&apos;envoyer.</p>}
+            {sp.erreur === "1" && <p className="text-sm text-rust-dark">Écris quelques mots avant d&apos;envoyer.</p>}
             <label className="flex gap-3 text-sm">
               <input type="checkbox" name="share" defaultChecked className="mt-0.5 h-5 w-5 accent-bark" />
               <span>Joindre mon profil (objectif, disponibilités, matériel) pour qu&apos;il ait le contexte.</span>

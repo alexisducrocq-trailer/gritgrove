@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { CoachAvatar } from "@/components/avatar";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
@@ -25,19 +26,36 @@ function Rich({ text }: { text: string }) {
   );
 }
 
-export function Chat({ initial, firstName, connected, hasPlan }: { initial: Msg[]; firstName: string | null; connected: boolean; hasPlan: boolean }) {
+export function Chat({ initial, firstName, connected, hasPlan, hasDraft, beginner }: {
+  initial: Msg[]; firstName: string | null; connected: boolean; hasPlan: boolean; hasDraft: boolean; beginner: boolean;
+}) {
   const [msgs, setMsgs] = useState<Msg[]>(initial);
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<{ message: string; settings?: boolean } | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
   const router = useRouter();
 
-  useEffect(() => { bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [msgs, pending]);
+  useEffect(() => { bottom.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [msgs, pending]);
 
-  const suggestions = !hasPlan
-    ? ["Prépare mes deux prochaines semaines", "Où j'en suis par rapport à mon objectif ?"]
-    : ["Analyse ma dernière séance", "Fais le bilan de ma semaine", "Je suis indisponible demain", "Je me sens fatigué en ce moment"];
+  // Les boutons « Faire une remarque » et « Demander une modification » pré-remplissent le champ.
+  useEffect(() => {
+    const onAsk = (e: Event) => {
+      const text = (e as CustomEvent<string>).detail;
+      setInput(text);
+      field.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(() => { field.current?.focus(); field.current?.setSelectionRange(text.length, text.length); }, 300);
+    };
+    window.addEventListener("gg:ask", onAsk);
+    return () => window.removeEventListener("gg:ask", onAsk);
+  }, []);
+
+  const suggestions = hasDraft
+    ? ["Pourquoi cette proposition ?", "Allège un peu la semaine prochaine"]
+    : !hasPlan
+      ? ["Propose-moi mes deux prochaines semaines", "Où j'en suis par rapport à mon objectif ?"]
+      : ["Analyse ma dernière séance", "Fais le bilan de ma semaine", "Je ne suis pas dispo demain", "Je me sens fatigué en ce moment"];
 
   async function send(text: string) {
     const message = text.trim();
@@ -51,7 +69,7 @@ export function Chat({ initial, firstName, connected, hasPlan }: { initial: Msg[
       const data = await res.json();
       if (data.ok) {
         setMsgs((m) => [...m, { role: "assistant", content: data.reply }]);
-        if (data.changedCalendar) router.refresh();
+        if (data.proposalChanged) router.refresh();
       } else {
         setMsgs((m) => m.slice(0, -1));
         setInput(message);
@@ -60,7 +78,7 @@ export function Chat({ initial, firstName, connected, hasPlan }: { initial: Msg[
     } catch {
       setMsgs((m) => m.slice(0, -1));
       setInput(message);
-      setError({ message: "Connexion perdue. Réessayez." });
+      setError({ message: "Connexion perdue. Réessaie." });
     } finally {
       setPending(false);
     }
@@ -69,30 +87,44 @@ export function Chat({ initial, firstName, connected, hasPlan }: { initial: Msg[
   return (
     <div className="card flex h-full min-h-[28rem] flex-col p-0">
       <div className="border-b border-bark/10 px-5 py-3">
-        <h2 className="font-display text-lg text-bark">Votre coach</h2>
-        <p className="text-xs text-ink/50">Il lit vos séances et écrit les prochaines dans votre calendrier.</p>
+        <div className="flex items-center gap-3">
+          <CoachAvatar size={36} />
+          <div>
+            <h2 className="font-display text-lg leading-tight text-bark">Ton coach</h2>
+            <p className="text-xs text-ink/50">Il lit tes séances, te propose les prochaines et ajuste avec toi.</p>
+          </div>
+        </div>
       </div>
       <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
         {msgs.length === 0 && (
-          <div className="rounded-xl bg-cream p-4 text-sm text-ink/85">
-            <p className="mb-2">Bonjour{firstName ? ` ${firstName}` : ""}. J&apos;ai votre profil sous les yeux.</p>
-            <p>
-              {connected
-                ? "Demandez-moi de préparer vos deux prochaines semaines : je regarde d'abord votre historique pour partir d'un niveau réaliste, puis j'écris les séances dans votre calendrier."
-                : "Reliez intervals.icu pour que je voie vos séances et puisse les envoyer sur votre montre. En attendant, vous pouvez déjà me poser vos questions."}
-            </p>
+          <div className="flex items-start gap-2">
+            <CoachAvatar size={28} />
+            <div className="rounded-2xl rounded-tl-sm bg-cream px-4 py-3 text-sm text-ink/85">
+              <p className="mb-2">Salut{firstName ? ` ${firstName}` : ""} ! J&apos;ai ton profil sous les yeux.</p>
+              <p>
+                {connected
+                  ? beginner
+                    ? "On va y aller progressivement. Demande-moi tes deux prochaines semaines : je regarde d'abord ce que tu fais déjà, puis je te propose des séances simples. Tu pourras les commenter avant de valider."
+                    : "Demande-moi tes deux prochaines semaines : je pars de ton historique réel, je te propose les séances, tu les commentes si besoin, et elles partent sur ta montre quand tu valides."
+                  : "Relie intervals.icu pour que je voie tes séances et que je puisse les envoyer sur ta montre. En attendant, tu peux déjà me poser tes questions."}
+              </p>
+            </div>
           </div>
         )}
-        {msgs.map((m, i) => (
-          <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
-            <div className={`max-w-[88%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${m.role === "user" ? "bg-bark text-white" : "bg-sand text-ink"}`}>
+        {msgs.map((m, i) => m.role === "user" && m.content.startsWith("[") ? (
+          <p key={i} className="text-center text-xs text-ink/40">{m.content.replace(/^\[|\]$/g, "")}</p>
+        ) : (
+          <div key={i} className={`flex items-start gap-2 ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+            {m.role === "assistant" && <CoachAvatar size={28} />}
+            <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${m.role === "user" ? "rounded-tr-sm bg-bark text-white" : "rounded-tl-sm bg-sand text-ink"}`}>
               {m.role === "assistant" ? <Rich text={m.content} /> : m.content}
             </div>
           </div>
         ))}
         {pending && (
-          <div className="flex justify-start">
-            <div className="rounded-2xl bg-sand px-4 py-2.5 text-sm text-ink/60">Le coach regarde vos données...</div>
+          <div className="flex items-start gap-2">
+            <CoachAvatar size={28} />
+            <div className="rounded-2xl rounded-tl-sm bg-sand px-4 py-2.5 text-sm text-ink/60">Je regarde tes données...</div>
           </div>
         )}
         <div ref={bottom} />
@@ -109,7 +141,7 @@ export function Chat({ initial, firstName, connected, hasPlan }: { initial: Msg[
         ))}
       </div>
       <form className="flex gap-2 border-t border-bark/10 p-3" onSubmit={(e) => { e.preventDefault(); send(input); }}>
-        <textarea value={input} onChange={(e) => setInput(e.target.value)} rows={1} placeholder="Écrivez au coach..."
+        <textarea ref={field} value={input} onChange={(e) => setInput(e.target.value)} rows={2} placeholder="Écris à ton coach..."
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input); } }}
           className="input min-h-11 resize-none py-2.5" aria-label="Message au coach" />
         <button type="submit" className="btn-primary px-4" disabled={pending || !input.trim()}>Envoyer</button>

@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { EXTERNAL_PREFIX, type IntervalsClient } from "../intervals";
 import { activityLine, wellnessLine, eventLine } from "./context";
-import { randomUUID } from "node:crypto";
+import { saveDraft } from "./proposals";
 
 const dateRe = /^\d{4}-\d{2}-\d{2}$/;
 const DateStr = z.string().regex(dateRe);
@@ -16,7 +16,8 @@ const schemas = {
   get_activities: z.object({ oldest: DateStr, newest: DateStr }),
   get_wellness: z.object({ oldest: DateStr, newest: DateStr }),
   get_calendar: z.object({ oldest: DateStr, newest: DateStr }),
-  plan_workouts: z.object({
+  propose_plan: z.object({
+    summary: z.string().min(3).max(1500),
     workouts: z.array(z.object({
       date: DateStr,
       sport: z.enum(SPORT_TYPES),
@@ -24,9 +25,9 @@ const schemas = {
       description: z.string().min(1).max(4000),
       duration_minutes: z.number().int().min(5).max(600),
       external_id: z.string().optional(),
-    })).min(1).max(21),
+    })).max(28),
+    remove_event_ids: z.array(z.number().int()).max(28).optional(),
   }),
-  delete_workout: z.object({ event_id: z.number().int() }),
   save_athlete_note: z.object({ note: z.string().min(3).max(500) }),
 };
 
@@ -47,11 +48,12 @@ export const TOOL_DEFS: Anthropic.Beta.BetaTool[] = [
     input_schema: { type: "object", properties: { oldest: { type: "string" }, newest: { type: "string" } }, required: ["oldest", "newest"], additionalProperties: false },
   },
   {
-    name: "plan_workouts",
-    description: "Crée ou remplace des séances dans le calendrier intervals.icu de l'athlète. Pour remplacer une séance GritGrove existante, passe son external_id. La description suit la syntaxe structurée intervals.icu (une étape par ligne commençant par '- ').",
+    name: "propose_plan",
+    description: "Propose des séances à l'athlète. Rien n'est écrit dans son calendrier tant qu'il n'a pas validé dans l'app. Chaque appel REMPLACE la proposition en attente : donne toujours la liste complète des séances proposées. Pour modifier une séance GritGrove déjà validée, reprends son external_id. remove_event_ids liste les séances GritGrove déjà validées à retirer du calendrier. La description suit la syntaxe structurée intervals.icu (une étape par ligne commençant par '- ').",
     input_schema: {
       type: "object",
       properties: {
+        summary: { type: "string", description: "Deux ou trois phrases à l'athlète : intention de la période et logique de la proposition." },
         workouts: {
           type: "array",
           items: {
@@ -62,21 +64,17 @@ export const TOOL_DEFS: Anthropic.Beta.BetaTool[] = [
               name: { type: "string" },
               description: { type: "string" },
               duration_minutes: { type: "integer" },
-              external_id: { type: "string", description: "Uniquement pour remplacer une séance GritGrove existante" },
+              external_id: { type: "string", description: "Uniquement pour remplacer une séance GritGrove déjà validée" },
             },
             required: ["date", "sport", "name", "description", "duration_minutes"],
             additionalProperties: false,
           },
         },
+        remove_event_ids: { type: "array", items: { type: "integer" } },
       },
-      required: ["workouts"],
+      required: ["summary", "workouts"],
       additionalProperties: false,
     },
-  },
-  {
-    name: "delete_workout",
-    description: "Supprime une séance créée par GritGrove (identifiée par son event_id). Refusé pour les séances créées par l'athlète.",
-    input_schema: { type: "object", properties: { event_id: { type: "integer" } }, required: ["event_id"], additionalProperties: false },
   },
   {
     name: "save_athlete_note",
@@ -85,7 +83,7 @@ export const TOOL_DEFS: Anthropic.Beta.BetaTool[] = [
   },
 ];
 
-export type ToolCtx = { userId: string; icu: IntervalsClient | null; changedCalendar: boolean };
+export type ToolCtx = { userId: string; icu: IntervalsClient | null; proposalChanged: boolean };
 
 export async function runTool(name: string, rawInput: unknown, ctx: ToolCtx): Promise<string> {
   if (name === "save_athlete_note") {
@@ -114,32 +112,25 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolCtx): Pr
       const e = await icu.events(i.oldest, i.newest);
       return e.length ? e.map(eventLine).join("\n") : "Rien au calendrier.";
     }
-    case "plan_workouts": {
-      const { workouts } = schemas.plan_workouts.parse(rawInput);
-      const events = workouts.map((w) => ({
-        category: "WORKOUT",
-        start_date_local: `${w.date}T00:00:00`,
-        type: w.sport,
-        name: w.name,
-        description: w.description,
-        moving_time: w.duration_minutes * 60,
-        external_id: w.external_id?.startsWith(EXTERNAL_PREFIX) ? w.external_id : `${EXTERNAL_PREFIX}${randomUUID()}`,
-      }));
-      const saved = await icu.upsertEvents(events);
-      ctx.changedCalendar = true;
-      return `${saved.length} séance(s) écrite(s) dans intervals.icu :\n${saved.map(eventLine).join("\n")}`;
-    }
-    case "delete_workout": {
-      const { event_id } = schemas.delete_workout.parse(rawInput);
-      const today = new Date().toISOString().slice(0, 10);
-      const horizon = new Date(Date.now() + 120 * 86400_000).toISOString().slice(0, 10);
-      const evs = await icu.events(new Date(Date.now() - 30 * 86400_000).toISOString().slice(0, 10), horizon);
-      const ev = evs.find((e) => e.id === event_id);
-      if (!ev) return `Événement ${event_id} introuvable (recherché du ${today} moins 30 jours à +120 jours).`;
-      if (!ev.external_id?.startsWith(EXTERNAL_PREFIX)) return "Refusé : cette séance a été créée par l'athlète. Demande-lui confirmation explicite avant toute modification.";
-      await icu.deleteEvent(event_id);
-      ctx.changedCalendar = true;
-      return `Séance ${event_id} supprimée.`;
+    case "propose_plan": {
+      const i = schemas.propose_plan.parse(rawInput);
+      let removals: { event_id: number; label: string }[] = [];
+      if (i.remove_event_ids?.length) {
+        const from = new Date(Date.now() - 7 * 86400_000).toISOString().slice(0, 10);
+        const to = new Date(Date.now() + 180 * 86400_000).toISOString().slice(0, 10);
+        const evs = await icu.events(from, to);
+        for (const id of i.remove_event_ids) {
+          const ev = evs.find((e) => e.id === id);
+          if (!ev) return `Événement ${id} introuvable : proposition non enregistrée.`;
+          if (!ev.external_id?.startsWith(EXTERNAL_PREFIX)) return `Refusé : l'événement ${id} a été créé par l'athlète, tu ne peux pas le retirer. Proposition non enregistrée.`;
+          removals.push({ event_id: id, label: `${ev.start_date_local.slice(0, 10)} ${ev.name ?? ev.type ?? ""}`.trim() });
+        }
+      }
+      if (!i.workouts.length && !removals.length) return "Proposition vide : rien n'a été enregistré.";
+      removals = removals.slice(0, 28);
+      await saveDraft(ctx.userId, i.summary, i.workouts, removals);
+      ctx.proposalChanged = true;
+      return `Proposition enregistrée (${i.workouts.length} séance(s), ${removals.length} retrait(s)). Elle s'affiche dans l'app ; l'athlète peut la commenter ou la valider. Ne la recopie pas en entier dans ta réponse.`;
     }
     default:
       return `Outil inconnu : ${name}`;

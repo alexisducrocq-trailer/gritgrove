@@ -8,3 +8,5 @@
 | Conversation | Continuité du coaching | messages | Contrat | Vie du compte | Clever Cloud (FR), Anthropic (US) |
 | Usage IA | Plafonner le quota offert | tokens, coût | Intérêt légitime | Vie du compte | Clever Cloud (FR) |
 | Demande coach humain | Mise en relation | message, profil si accepté | Consentement | Vie du compte | Alexis (email), Brevo (FR) |
+| Propositions de séances | Valider les séances avant écriture dans intervals.icu | séances proposées, statut, dates | Contrat | Vie du compte | Clever Cloud (FR), Anthropic (US), intervals.icu après validation |
+| Rappel hebdomadaire | Un email le vendredi 16 h si aucune visite depuis le vendredi précédent | date de dernière activité, date du dernier rappel, préférence | Intérêt légitime (désactivable) | Vie du compte | Clever Cloud (FR), Brevo (FR) |

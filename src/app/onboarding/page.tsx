@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { db, schema } from "@/db";
 import { Wizard, type Initial } from "./wizard";
 
-export const metadata = { title: "Votre profil" };
+export const metadata = { title: "Ton profil" };
 
 export default async function OnboardingPage() {
   const user = await requireUser();

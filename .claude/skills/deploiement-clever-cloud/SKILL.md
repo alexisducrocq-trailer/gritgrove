@@ -46,3 +46,13 @@ Pourquoi Clever Cloud : société française, datacenters en France, PostgreSQL 
 ## Passer en HDS plus tard
 
 Demander un contrat HDS à un account manager Clever Cloud, puis recréer l'application et l'add-on PostgreSQL dans une région HDS et faire un `pg_dump`/`pg_restore`. Le code ne change pas tant qu'on reste en SQL standard.
+
+
+## Faits vérifiés dans la doc Clever Cloud (déc. 2026)
+
+- Clever Cloud ne lance pas le script `build` : mettre `CC_POST_BUILD_HOOK=npm run build`. Démarrage par `npm start` (ou `CC_RUN_COMMAND`).
+- Écouter sur `PORT` (8080) et `0.0.0.0` (`HOSTNAME=0.0.0.0` pour le serveur standalone Next.js).
+- Migrations : `CC_PRE_RUN_HOOK=npm run db:migrate`. Dépendances de dev nécessaires au build : `CC_NODE_DEV_DEPENDENCIES=install`.
+- Base PostgreSQL : variable `POSTGRESQL_ADDON_URI` injectée par l'add-on lié (accepter aussi `DATABASE_URL`).
+- Tâches planifiées : `clevercloud/cron.json` = tableau JSON de chaînes `"M H j m js commande"`, en UTC, chemins absolus avec `$ROOT`. Pour avoir les variables d'environnement, appeler un script exécutable dont la première ligne est `#! /bin/bash -l` (sans préfixer `/bin/bash`). Le cron tourne sur chaque instance : sortir si `$INSTANCE_NUMBER` n'est pas `0`.
+- Heure locale française : planifier aux deux heures UTC possibles (été/hiver) et laisser l'app vérifier l'heure de Paris.

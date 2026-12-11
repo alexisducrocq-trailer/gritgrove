@@ -28,9 +28,9 @@ export async function requestLoginLink(rawEmail: string): Promise<void> {
   const link = `${APP_URL}/auth/verifier?token=${encodeURIComponent(token)}`;
   await sendEmail({
     to: email,
-    subject: "Votre lien de connexion GritGrove",
-    text: `Bonjour,\n\nVoici votre lien pour vous connecter à GritGrove (valable ${LOGIN_TOKEN_MINUTES} minutes) :\n${link}\n\nOuvrez-le sur l'appareil où vous voulez utiliser l'app. Si vous n'avez rien demandé, ignorez cet email.\n\nGritGrove`,
-    html: `<p>Bonjour,</p><p>Voici votre lien pour vous connecter à GritGrove, valable ${LOGIN_TOKEN_MINUTES} minutes :</p><p><a href="${escapeHtml(link)}" style="display:inline-block;padding:12px 20px;background:#C65E33;color:#fff;border-radius:8px;text-decoration:none">Me connecter</a></p><p>Ouvrez-le sur l'appareil où vous voulez utiliser l'app. Si vous n'avez rien demandé, ignorez cet email.</p>`,
+    subject: "Ton lien de connexion GritGrove",
+    text: `Salut,\n\nVoici ton lien pour te connecter à GritGrove (valable ${LOGIN_TOKEN_MINUTES} minutes) :\n${link}\n\nOuvre-le sur l'appareil où tu veux utiliser l'app. Si tu n'as rien demandé, ignore cet email.\n\nGritGrove`,
+    html: `<p>Salut,</p><p>Voici ton lien pour te connecter à GritGrove, valable ${LOGIN_TOKEN_MINUTES} minutes :</p><p><a href="${escapeHtml(link)}" style="display:inline-block;padding:12px 20px;background:#C65E33;color:#fff;border-radius:8px;text-decoration:none">Me connecter</a></p><p>Ouvre-le sur l'appareil où tu veux utiliser l'app. Si tu n'as rien demandé, ignore cet email.</p>`,
   });
 }
 

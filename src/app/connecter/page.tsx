@@ -7,8 +7,8 @@ import { KeyForm } from "./key-form";
 export const metadata = { title: "Relier intervals.icu" };
 
 const ERRORS: Record<string, string> = {
-  refus: "La connexion a été annulée ou n'a pas abouti. Vous pouvez réessayer.",
-  echange: "intervals.icu n'a pas confirmé la connexion. Réessayez dans un instant, ou utilisez la clé API plus bas.",
+  refus: "La connexion a été annulée ou n'a pas abouti. Tu peux réessayer.",
+  echange: "intervals.icu n'a pas confirmé la connexion. Réessaie dans un instant, ou utilise la clé API plus bas.",
 };
 
 export default async function ConnecterPage({ searchParams }: PageProps<"/connecter">) {
@@ -25,60 +25,60 @@ export default async function ConnecterPage({ searchParams }: PageProps<"/connec
       <header className="mx-auto w-full max-w-xl px-4 py-5"><Logo href="/app" /></header>
       <main className="mx-auto w-full max-w-xl space-y-6 px-4 pb-16">
         <div>
-          <h1 className="font-display text-3xl font-bold text-bark">Reliez vos séances</h1>
+          <h1 className="font-display text-3xl font-bold text-bark">Relie tes séances</h1>
           <p className="mt-2 text-ink/75">
-            GritGrove lit vos entraînements sur intervals.icu, un service gratuit qui rassemble les données de votre montre ou de Strava.
-            C&apos;est aussi par là que vos séances partent vers votre montre.
+            GritGrove lit tes entraînements sur intervals.icu, un service gratuit qui rassemble les données de ta montre ou de Strava.
+            C&apos;est aussi par là que tes séances partent vers ta montre.
           </p>
         </div>
 
         {conn?.status === "expired" && (
-          <p className="card border-rust/30 bg-cream text-sm">Votre connexion a expiré. Reconnectez-vous ci-dessous, vos réglages sont conservés.</p>
+          <p className="card border-rust/30 bg-cream text-sm">Ta connexion a expiré. Reconnecte-toi ci-dessous, tes réglages sont conservés.</p>
         )}
         {err && <p className="card border-rust/30 bg-cream text-sm">{err}</p>}
 
         <ol className="space-y-4">
           <li className="card">
-            <h2 className="font-semibold text-bark">1. Créez votre compte intervals.icu</h2>
+            <h2 className="font-semibold text-bark">1. Crée ton compte intervals.icu</h2>
             <p className="mt-1 text-sm text-ink/75">
-              Si vous n&apos;en avez pas encore, inscrivez-vous sur <a href="https://intervals.icu" target="_blank" rel="noopener" className="underline">intervals.icu</a>.
-              C&apos;est gratuit et ça prend une minute. Revenez ensuite sur cette page.
+              Si tu n&apos;en as pas encore, inscris-toi sur <a href="https://intervals.icu" target="_blank" rel="noopener" className="underline">intervals.icu</a>.
+              C&apos;est gratuit et ça prend une minute. Reviens ensuite sur cette page.
             </p>
           </li>
           <li className="card">
-            <h2 className="font-semibold text-bark">2. Reliez votre {watch === "montre" ? "montre" : "application"}</h2>
+            <h2 className="font-semibold text-bark">2. Relie ta {watch === "montre" ? "montre" : "application"}</h2>
             {watch === "montre" ? (
               <p className="mt-1 text-sm text-ink/75">
-                Dans intervals.icu, ouvrez Settings puis la section Connections, et connectez la marque de votre montre (Garmin, Coros, Suunto, Polar,
-                Wahoo...). Pour Garmin, activez aussi l&apos;envoi des entraînements planifiés : c&apos;est ce qui fera apparaître les séances du coach sur
-                votre montre. L&apos;historique récent est importé automatiquement.
+                Dans intervals.icu, ouvre Settings puis la section Connections, et connecte la marque de ta montre (Garmin, Coros, Suunto, Polar,
+                Wahoo...). Pour Garmin, active aussi l&apos;envoi des entraînements planifiés : c&apos;est ce qui fera apparaître les séances du coach sur
+                ta montre. L&apos;historique récent est importé automatiquement.
               </p>
             ) : (
               <p className="mt-1 text-sm text-ink/75">
-                Enregistrez vos sorties avec l&apos;application Strava sur votre téléphone (gratuite). Dans intervals.icu, ouvrez Settings, section
-                Connections, et connectez Strava. Vos séances apparaîtront dans intervals.icu quelques minutes après chaque sortie.
-                {watch === "aucun" && " Pas de téléphone sur vous en courant ? Le coach décrira les séances en minutes et en sensations, vous les noterez à la main dans intervals.icu."}
+                Enregistre tes sorties avec l&apos;application Strava sur ton téléphone (gratuite). Dans intervals.icu, ouvre Settings, section
+                Connections, et connecte Strava. Tes séances apparaîtront dans intervals.icu quelques minutes après chaque sortie.
+                {watch === "aucun" && " Pas de téléphone sur toi en courant ? Le coach décrira les séances en minutes et en sensations, tu les noteras à la main dans intervals.icu."}
               </p>
             )}
           </li>
           <li className="card">
-            <h2 className="font-semibold text-bark">3. Autorisez GritGrove</h2>
+            <h2 className="font-semibold text-bark">3. Autorise GritGrove</h2>
             {oauthReady ? (
               <>
                 <p className="mt-1 text-sm text-ink/75">
-                  Vous serez redirigé vers intervals.icu pour accepter. GritGrove pourra lire vos activités et votre forme, et écrire des séances dans
-                  votre calendrier. Vous pourrez retirer cet accès à tout moment.
+                  Tu seras redirigé vers intervals.icu pour accepter. GritGrove pourra lire tes activités et ta forme, et écrire des séances dans
+                  ton calendrier. Tu pourras retirer cet accès à tout moment.
                 </p>
                 <a href="/api/intervals/authorize" className="btn-primary mt-4 w-full">Connecter intervals.icu</a>
               </>
             ) : (
-              <p className="mt-1 text-sm text-ink/75">La connexion en un clic arrive très bientôt. En attendant, utilisez la clé API ci-dessous.</p>
+              <p className="mt-1 text-sm text-ink/75">La connexion en un clic arrive très bientôt. En attendant, utilise la clé API ci-dessous.</p>
             )}
             <details className="mt-4 text-sm" open={!oauthReady}>
               <summary className="cursor-pointer font-medium text-bark">Se connecter avec une clé API</summary>
               <p className="mt-2 text-ink/75">
-                Dans intervals.icu, ouvrez Settings, descendez jusqu&apos;à Developer Settings et cliquez sur API Key pour l&apos;afficher. Votre identifiant
-                athlète (format i123456) est indiqué juste au-dessus. Copiez les deux ici.
+                Dans intervals.icu, ouvre Settings, descends jusqu&apos;à Developer Settings et clique sur API Key pour l&apos;afficher. Ton identifiant
+                athlète (format i123456) est indiqué juste au-dessus. Copie les deux ici.
               </p>
               <KeyForm />
             </details>

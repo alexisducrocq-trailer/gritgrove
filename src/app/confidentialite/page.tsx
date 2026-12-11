@@ -16,7 +16,8 @@ export default function Page() {
         <li>Compte : adresse email, date d&apos;inscription.</li>
         <li>Profil : prénom (facultatif), objectif et date de course, niveau, disponibilités, matériel, contraintes que vous indiquez, notes retenues par le coach.</li>
         <li>Données d&apos;entraînement et de santé lues sur intervals.icu avec votre accord : activités (durée, distance, dénivelé, charge, fréquence cardiaque, puissance), forme (fréquence cardiaque au repos, variabilité cardiaque, sommeil, ressenti), calendrier. Ces données sont lues au moment où le coach en a besoin et ne sont pas copiées dans notre base.</li>
-        <li>Conversation avec le coach et volume d&apos;utilisation du service.</li>
+        <li>Conversation avec le coach, propositions de séances en attente ou validées, et volume d&apos;utilisation du service.</li>
+        <li>Date de votre dernière visite dans l&apos;app et date du dernier email de rappel envoyé.</li>
         <li>Jeton de connexion intervals.icu et, si vous en ajoutez une, votre clé Anthropic : stockés chiffrés.</li>
       </ul>
 
@@ -25,13 +26,14 @@ export default function Page() {
         <li>Fournir le service de coaching (exécution du contrat).</li>
         <li>Analyser vos données de santé et d&apos;entraînement pour construire vos séances : votre consentement explicite, recueilli à l&apos;inscription et retirable à tout moment dans les réglages.</li>
         <li>Vous envoyer les liens de connexion et répondre à vos demandes (exécution du contrat).</li>
+        <li>Vous envoyer au plus un email de rappel par semaine, le vendredi, si vous n&apos;êtes pas venu dans l&apos;app depuis le vendredi précédent (intérêt légitime à vous accompagner dans votre préparation). Vous pouvez désactiver ces rappels dans les réglages.</li>
       </ul>
       <p>Vos données ne sont jamais vendues ni utilisées à des fins publicitaires.</p>
 
       <h2>Sous-traitants et lieux de traitement</h2>
       <ul>
         <li>Clever Cloud (France) : hébergement de l&apos;application et de la base de données.</li>
-        <li>Brevo (France) : envoi des emails de connexion.</li>
+        <li>Brevo (France) : envoi des emails de connexion et de rappel.</li>
         <li>
           Anthropic PBC (États-Unis) : le modèle d&apos;IA Claude analyse le résumé de vos données transmis à chaque échange avec le coach. Ce transfert hors
           de l&apos;Union européenne repose sur les garanties prévues par Anthropic (Data Privacy Framework et clauses contractuelles types). Anthropic

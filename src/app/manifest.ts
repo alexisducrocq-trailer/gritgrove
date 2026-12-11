@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "GritGrove",
     short_name: "GritGrove",
-    description: "Votre coach d'endurance connecté à intervals.icu",
+    description: "Ton coach d'endurance connecté à intervals.icu",
     start_url: "/app",
     display: "standalone",
     theme_color: "#C65E33",

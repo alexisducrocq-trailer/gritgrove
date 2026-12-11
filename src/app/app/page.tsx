@@ -8,6 +8,12 @@ import { getHistory } from "@/lib/coach/engine";
 import { todayParis } from "@/lib/coach/context";
 import { AppHeader } from "./nav";
 import { Chat } from "./chat";
+import { ProposalCard } from "./proposal";
+import { AskButton } from "./ask";
+import { getDraft } from "@/lib/coach/proposals";
+import { touchActivity } from "@/lib/activity";
+import { and, desc } from "drizzle-orm";
+import type { ProposedWorkout } from "@/db/schema";
 
 export const metadata = { title: "Mon coach" };
 
@@ -68,12 +74,21 @@ export default async function AppPage() {
   const latest = [...well].reverse().find((w) => w.ctl != null);
   const daysToGoal = profile.goalDate ? Math.round((Date.parse(profile.goalDate) - Date.parse(today)) / 86400_000) : null;
   const history = await getHistory(user.id);
+  const draft = await getDraft(user.id);
+  const [lastAccepted] = await db.select({ at: schema.planProposals.acceptedAt, n: schema.planProposals.workouts })
+    .from(schema.planProposals)
+    .where(and(eq(schema.planProposals.userId, user.id), eq(schema.planProposals.status, "accepted")))
+    .orderBy(desc(schema.planProposals.acceptedAt)).limit(1);
+  const justAccepted = lastAccepted?.at && Date.now() - lastAccepted.at.getTime() < 10 * 60_000 ? lastAccepted.n.length : null;
+  const proposedByDate = new Map<string, ProposedWorkout[]>();
+  for (const w of draft?.workouts ?? []) proposedByDate.set(w.date, [...(proposedByDate.get(w.date) ?? []), w]);
+  await touchActivity(user.id);
 
   return (
     <div className="flex min-h-full flex-col">
       <AppHeader />
-      <main className="mx-auto grid w-full max-w-6xl flex-1 gap-6 px-4 py-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-        <section className="space-y-4">
+      <main className="mx-auto grid w-full max-w-6xl flex-1 content-start gap-6 px-4 py-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        <section className="space-y-4 lg:col-start-1 lg:row-start-1">
           <div className="card bg-bark text-white">
             <p className="text-sm text-white/70">{profile.firstName ? `${profile.firstName}, ` : ""}{profile.goalName ?? "Objectif : progresser"}</p>
             {daysToGoal != null && daysToGoal >= 0 ? (
@@ -93,13 +108,33 @@ export default async function AppPage() {
           {!conn || icuError === "expired" || conn.status === "expired" ? (
             <div className="card border-rust/30 bg-cream">
               <p className="font-semibold text-bark">{conn ? "Connexion intervals.icu expirée" : "intervals.icu n'est pas encore relié"}</p>
-              <p className="mt-1 text-sm text-ink/75">Sans lui, le coach ne voit pas vos séances et ne peut rien envoyer sur votre montre.</p>
+              <p className="mt-1 text-sm text-ink/75">Sans lui, je ne vois pas tes séances et je ne peux rien envoyer sur ta montre.</p>
               <Link href="/connecter" className="btn-primary mt-3">Relier intervals.icu</Link>
             </div>
           ) : icuError ? (
-            <p className="card text-sm text-ink/70">intervals.icu ne répond pas pour le moment. Votre carnet s&apos;affichera dès son retour.</p>
+            <p className="card text-sm text-ink/70">intervals.icu ne répond pas pour le moment. Ton carnet s&apos;affichera dès son retour.</p>
           ) : null}
 
+          {justAccepted != null && !draft && (
+            <p className="card bg-cream text-sm text-bark">C&apos;est validé : {justAccepted} séance{justAccepted > 1 ? "s" : ""} envoyée{justAccepted > 1 ? "s" : ""} dans ton calendrier. Elles arrivent sur ta montre à la prochaine synchronisation.</p>
+          )}
+          {draft && (
+            <ProposalCard summary={draft.summary} workouts={draft.workouts} removals={draft.removals} connected={Boolean(icu) && !icuError} />
+          )}
+        </section>
+
+        <section className="h-[70vh] lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:h-[calc(100vh-7rem)]">
+          <Chat
+            initial={history.map((m) => ({ role: m.role as "user" | "assistant", content: m.content }))}
+            firstName={profile.firstName}
+            connected={Boolean(icu) && !icuError}
+            hasPlan={events.some((e) => e.external_id?.startsWith(EXTERNAL_PREFIX))}
+            hasDraft={Boolean(draft)}
+            beginner={profile.experience === "debutant"}
+          />
+        </section>
+
+        <section className="space-y-4 lg:col-start-1 lg:row-start-2">
           {[0, 1].map((w) => (
             <div key={w} className="card p-0">
               <h2 className="border-b border-bark/10 px-5 py-3 font-display text-lg text-bark">{w === 0 ? "Cette semaine" : "Semaine prochaine"}</h2>
@@ -127,9 +162,19 @@ export default async function AppPage() {
                               {e.name ?? e.type} <span className="text-ink/50">{fmtMin(e.moving_time)}</span>
                             </summary>
                             {e.description && <pre className="mt-1 whitespace-pre-wrap rounded-lg bg-sand p-3 font-sans text-xs text-ink/80">{e.description}</pre>}
+                            {!past && e.category === "WORKOUT" && (
+                              <AskButton label="Demander une modification au coach" className="mt-1 text-xs font-medium text-rust-dark hover:underline"
+                                text={`Je voudrais modifier la séance « ${e.name ?? e.type} » du ${dayLabel(d.date)} : `} />
+                            )}
                           </details>
                         ))}
-                        {!d.done.length && !d.planned.length && <p className="text-ink/30">Repos</p>}
+                        {(proposedByDate.get(d.date) ?? []).filter((w) => !w.external_id).map((w, j) => (
+                          <p key={`p${j}`} className="truncate text-ink/70">
+                            <span className="mr-1.5 inline-block rounded border border-dashed border-rust px-1.5 text-xs font-semibold text-rust-dark">proposé</span>
+                            {w.name} <span className="text-ink/50">{fmtMin(w.duration_minutes * 60)}</span>
+                          </p>
+                        ))}
+                        {!d.done.length && !d.planned.length && !proposedByDate.get(d.date)?.length && <p className="text-ink/30">Repos</p>}
                       </div>
                     </li>
                   );
@@ -137,15 +182,6 @@ export default async function AppPage() {
               </ul>
             </div>
           ))}
-        </section>
-
-        <section className="lg:sticky lg:top-4 lg:h-[calc(100vh-7rem)]">
-          <Chat
-            initial={history.map((m) => ({ role: m.role as "user" | "assistant", content: m.content }))}
-            firstName={profile.firstName}
-            connected={Boolean(icu) && !icuError}
-            hasPlan={events.some((e) => e.external_id?.startsWith(EXTERNAL_PREFIX))}
-          />
         </section>
       </main>
     </div>

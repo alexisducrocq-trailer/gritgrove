@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { appSpendUsd, FREE_QUOTA_USD } from "@/lib/coach/billing";
 import { AppHeader } from "../nav";
 import { AnthropicKeyForm } from "./key-form";
-import { removeAnthropicKey, disconnectIntervals, withdrawConsent, clearConversation, deleteAccount, signOut } from "./actions";
+import { removeAnthropicKey, disconnectIntervals, withdrawConsent, clearConversation, deleteAccount, signOut, setReminders } from "./actions";
 
 export const metadata = { title: "Réglages" };
 
@@ -23,7 +23,7 @@ export default async function ReglagesPage({ searchParams }: PageProps<"/app/reg
       <AppHeader />
       <main className="mx-auto w-full max-w-2xl space-y-5 px-4 py-8">
         <h1 className="font-display text-3xl font-bold text-bark">Réglages</h1>
-        {sp.retire === "1" && <p className="card bg-cream text-sm">Votre accord est retiré et la connexion intervals.icu supprimée. Le coach ne lit plus vos données.</p>}
+        {sp.retire === "1" && <p className="card bg-cream text-sm">Ton accord est retiré et la connexion intervals.icu supprimée. Le coach ne lit plus tes données.</p>}
 
         <section className="card">
           <h2 className="font-semibold text-bark">Mon profil</h2>
@@ -53,21 +53,21 @@ export default async function ReglagesPage({ searchParams }: PageProps<"/app/reg
           <h2 className="font-semibold text-bark">Utilisation du coach</h2>
           {key ? (
             <>
-              <p className="mt-1 text-sm text-ink/70">Le coach utilise votre propre clé Anthropic : les échanges sont facturés sur votre compte Anthropic.</p>
+              <p className="mt-1 text-sm text-ink/70">Le coach utilise ta propre clé Anthropic : les échanges sont facturés sur ton compte Anthropic.</p>
               <form action={removeAnthropicKey} className="mt-3"><button className="btn-ghost">Retirer ma clé</button></form>
             </>
           ) : (
             <>
               <p className="mt-1 text-sm text-ink/70">
-                Pendant la bêta, GritGrove vous offre l&apos;équivalent de {FREE_QUOTA_USD} $ d&apos;échanges avec le coach, soit plusieurs semaines d&apos;usage normal.
-                Il vous en reste environ <strong>{left.toFixed(2)} $</strong>.
+                Pendant la bêta, GritGrove t&apos;offre l&apos;équivalent de {FREE_QUOTA_USD} $ d&apos;échanges avec le coach, soit plusieurs semaines d&apos;usage normal.
+                Il t&apos;en reste environ <strong>{left.toFixed(2)} $</strong>.
               </p>
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-bark/10"><div className="h-full bg-rust" style={{ width: `${pct}%` }} /></div>
               <details className="mt-4 text-sm">
                 <summary className="cursor-pointer font-medium text-bark">Utiliser ma propre clé Anthropic</summary>
                 <p className="mt-2 text-ink/70">
-                  Pour continuer au-delà du quota offert. Créez un compte sur console.anthropic.com (distinct d&apos;un abonnement Claude), ajoutez un moyen
-                  de paiement, puis générez une clé dans API Keys. Elle est stockée chiffrée et ne sert qu&apos;à votre coach.
+                  Pour continuer au-delà du quota offert. Crée un compte sur console.anthropic.com (distinct d&apos;un abonnement Claude), ajoute un moyen
+                  de paiement, puis génère une clé dans API Keys. Elle est stockée chiffrée et ne sert qu&apos;à ton coach.
                 </p>
                 <AnthropicKeyForm />
               </details>
@@ -76,8 +76,20 @@ export default async function ReglagesPage({ searchParams }: PageProps<"/app/reg
         </section>
 
         <section className="card">
+          <h2 className="font-semibold text-bark">Rappel du vendredi</h2>
+          <p className="mt-1 text-sm text-ink/70">
+            Si tu n&apos;es pas passé dans l&apos;app de la semaine, le coach t&apos;envoie un petit email le vendredi à 16 h. Jamais plus d&apos;un par semaine.
+          </p>
+          <form action={setReminders} className="mt-3 flex items-center gap-3">
+            <input type="hidden" name="enabled" value={user.remindersEnabled ? "0" : "1"} />
+            <span className="text-sm font-medium">{user.remindersEnabled ? "Activé" : "Désactivé"}</span>
+            <button className="btn-ghost">{user.remindersEnabled ? "Désactiver" : "Activer"}</button>
+          </form>
+        </section>
+
+        <section className="card">
           <h2 className="font-semibold text-bark">Mes données</h2>
-          <p className="mt-1 text-sm text-ink/70">Vos données sont hébergées en France. Vous pouvez les récupérer ou les supprimer quand vous voulez.</p>
+          <p className="mt-1 text-sm text-ink/70">Tes données sont hébergées en France. Tu peux les récupérer ou les supprimer quand tu veux.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <a href="/api/export" className="btn-ghost">Télécharger mes données</a>
             <form action={clearConversation}><button className="btn-ghost">Effacer la conversation</button></form>
@@ -86,9 +98,9 @@ export default async function ReglagesPage({ searchParams }: PageProps<"/app/reg
           <form action={deleteAccount} className="mt-5 border-t border-bark/10 pt-4">
             <p className="text-sm text-ink/70">
               Supprimer mon compte efface immédiatement et définitivement mon profil, ma conversation et mes connexions. Les séances déjà écrites dans
-              intervals.icu y restent. Tapez SUPPRIMER pour confirmer.
+              intervals.icu y restent. Tape SUPPRIMER pour confirmer.
             </p>
-            {sp.suppression === "1" && <p className="mt-2 text-sm text-rust-dark">Tapez SUPPRIMER pour confirmer.</p>}
+            {sp.suppression === "1" && <p className="mt-2 text-sm text-rust-dark">Tape SUPPRIMER pour confirmer.</p>}
             <div className="mt-2 flex gap-2">
               <input name="confirm" className="input" aria-label="Confirmation" />
               <button className="btn shrink-0 bg-rust-dark text-white">Supprimer</button>
