@@ -33,13 +33,13 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: 
   );
 }
 
-export function Wizard({ initial }: { initial: Initial }) {
+export function Wizard({ initial, parcours }: { initial: Initial; parcours: "paris" | "general" }) {
   const [step, setStep] = useState(0);
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
   const [firstName, setFirstName] = useState(initial.firstName ?? "");
-  const [goal, setGoal] = useState<Goal | null>(initial.goalChoice ?? null);
+  const [goal, setGoal] = useState<Goal | null>(initial.goalChoice ?? (parcours === "paris" ? "paris" : null));
   const [goalName, setGoalName] = useState(initial.goalChoice === "autre" ? initial.goalName ?? "" : "");
   const [goalDate, setGoalDate] = useState(initial.goalChoice === "autre" ? initial.goalDate ?? "" : "");
   const [sport, setSport] = useState<OnboardingInput["sport"]>(initial.sport ?? "course");
@@ -101,7 +101,9 @@ export function Wizard({ initial }: { initial: Initial }) {
         <section className="space-y-5">
           <h1 className="font-display text-3xl font-bold text-bark">Quel est ton objectif ?</h1>
           <div className="space-y-3">
-            <Choice active={goal === "paris"} onClick={() => setGoal("paris")} title="Marathon de Paris" sub="Dimanche 4 avril 2027" />
+            {(parcours === "paris" || initial.goalChoice === "paris") && (
+              <Choice active={goal === "paris"} onClick={() => setGoal("paris")} title="Marathon de Paris" sub="Dimanche 4 avril 2027" />
+            )}
             <Choice active={goal === "autre"} onClick={() => setGoal("autre")} title="Une autre course" sub="Route, trail, vélo, triathlon..." />
             <Choice active={goal === "aucune"} onClick={() => setGoal("aucune")} title="Pas de course pour l'instant" sub="Je veux progresser et m'entraîner régulièrement" />
           </div>

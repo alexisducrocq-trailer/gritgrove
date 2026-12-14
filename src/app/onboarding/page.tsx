@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { cookies } from "next/headers";
 import { Logo } from "@/components/brand";
 import { requireUser } from "@/lib/auth";
 import { db, schema } from "@/db";
@@ -24,10 +25,12 @@ export default async function OnboardingPage() {
     watch: p.equipment?.watch, homeTrainer: p.equipment?.homeTrainer, treadmill: p.equipment?.treadmill,
     hills: p.equipment?.hills, closedCircuit: p.equipment?.closedCircuit, clubSessions: p.equipment?.clubSessions,
   } : {};
+  const c = (await cookies()).get("gg_parcours")?.value;
+  const parcours = p?.source === "paris" || c === "paris" ? "paris" : "general";
   return (
     <div className="min-h-full">
       <header className="mx-auto w-full max-w-xl px-4 py-5"><Logo href="/app" /></header>
-      <main className="mx-auto w-full max-w-xl px-4 pb-16"><Wizard initial={initial} /></main>
+      <main className="mx-auto w-full max-w-xl px-4 pb-16"><Wizard initial={initial} parcours={parcours} /></main>
     </div>
   );
 }

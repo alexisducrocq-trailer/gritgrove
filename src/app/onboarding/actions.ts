@@ -1,4 +1,5 @@
 "use server";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
@@ -28,6 +29,11 @@ const Onboarding = z.object({
   consent: z.literal(true),
 });
 
+async function parcoursCookie() {
+  const v = (await cookies()).get("gg_parcours")?.value;
+  return v === "paris" || v === "general" ? { source: v } : {};
+}
+
 export type OnboardingInput = z.input<typeof Onboarding>;
 
 export async function saveOnboarding(input: OnboardingInput): Promise<{ error?: string }> {
@@ -50,6 +56,7 @@ export async function saveOnboarding(input: OnboardingInput): Promise<{ error?: 
     weeklyVolume: d.weeklyVolume,
     availability: { days: d.days, longDay: d.longDay, notes: d.availabilityNotes || undefined },
     equipment: { watch: d.watch, homeTrainer: d.homeTrainer, treadmill: d.treadmill, hills: d.hills, closedCircuit: d.closedCircuit, clubSessions: d.clubSessions || undefined },
+    ...(await parcoursCookie()),
     onboardedAt: new Date(),
     updatedAt: new Date(),
   };

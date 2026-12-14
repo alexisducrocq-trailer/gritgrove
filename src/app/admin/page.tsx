@@ -1,0 +1,124 @@
+import { notFound } from "next/navigation";
+import { desc, sql } from "drizzle-orm";
+import { db, schema } from "@/db";
+import { requireUser } from "@/lib/auth";
+import { Logo } from "@/components/brand";
+
+export const metadata = { title: "Tableau de bord" };
+export const dynamic = "force-dynamic";
+
+function isAdmin(email: string) {
+  const list = [process.env.ADMIN_EMAILS ?? "", process.env.COACH_CONTACT_EMAIL ?? ""].join(",")
+    .split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
+  return list.includes(email.toLowerCase());
+}
+const fmtDate = (d: Date | string | null) => d ? new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" }) : "";
+const weekAgoMs = () => Date.now() - 7 * 86400_000;
+const usd = (micro: number) => `${(micro / 1e6).toFixed(2)} $`;
+
+export default async function AdminPage() {
+  const me = await requireUser();
+  if (!isAdmin(me.email)) notFound();
+
+  // Une ligne par compte, avec ses compteurs d'usage (pas de contenu de conversation ni de donnée de santé).
+  const rows = await db.execute<{
+    email: string; created_at: string; last_active_at: string; source: string | null; onboarded: boolean; intervals: boolean;
+    msgs: number; msgs7: number; accepted: number; feedback: number; spend: number;
+  }>(sql`
+    select u.email, u.created_at, u.last_active_at, p.source,
+      (p.onboarded_at is not null) as onboarded,
+      exists(select 1 from intervals_connections c where c.user_id = u.id and c.status = 'ok') as intervals,
+      (select count(*)::int from messages m where m.user_id = u.id and m.role = 'user' and m.content not like '[%') as msgs,
+      (select count(*)::int from messages m where m.user_id = u.id and m.role = 'user' and m.content not like '[%' and m.created_at > now() - interval '7 days') as msgs7,
+      (select count(*)::int from plan_proposals pp where pp.user_id = u.id and pp.status = 'accepted') as accepted,
+      (select count(*)::int from session_feedback f where f.user_id = u.id and not f.skipped) as feedback,
+      (select coalesce(sum(a.cost_micro_usd), 0)::bigint from ai_usage a where a.user_id = u.id and a.paid_by = 'app') as spend
+    from users u left join profiles p on p.user_id = u.id
+    order by u.last_active_at desc`);
+  const users = [...rows];
+  const weekAgo = weekAgoMs();
+  const kpi = {
+    comptes: users.length,
+    onboardes: users.filter((u) => u.onboarded).length,
+    relies: users.filter((u) => u.intervals).length,
+    actifs7: users.filter((u) => Date.parse(u.last_active_at) > weekAgo).length,
+    messages7: users.reduce((a, u) => a + u.msgs7, 0),
+    valides: users.reduce((a, u) => a + u.accepted, 0),
+    depense: users.reduce((a, u) => a + Number(u.spend), 0),
+  };
+  const avis = await db.select({ page: schema.betaFeedback.page, message: schema.betaFeedback.message, at: schema.betaFeedback.createdAt, email: schema.users.email })
+    .from(schema.betaFeedback).innerJoin(schema.users, sql`${schema.users.id} = ${schema.betaFeedback.userId}`)
+    .orderBy(desc(schema.betaFeedback.createdAt)).limit(30);
+  const demandes = await db.select({ message: schema.coachContactRequests.message, at: schema.coachContactRequests.createdAt, email: schema.users.email })
+    .from(schema.coachContactRequests).innerJoin(schema.users, sql`${schema.users.id} = ${schema.coachContactRequests.userId}`)
+    .orderBy(desc(schema.coachContactRequests.createdAt)).limit(30);
+
+  const tiles: [string, string | number, string][] = [
+    ["Comptes", kpi.comptes, "inscrits au total"],
+    ["Profil rempli", kpi.onboardes, "onboarding terminé"],
+    ["intervals.icu relié", kpi.relies, "connexion active"],
+    ["Actifs 7 jours", kpi.actifs7, "venus dans l'app"],
+    ["Messages 7 jours", kpi.messages7, "envoyés au coach"],
+    ["Semaines validées", kpi.valides, "propositions acceptées"],
+    ["Coût IA offert", usd(kpi.depense), "payé par toi, total"],
+  ];
+
+  return (
+    <div className="min-h-full">
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-5"><Logo href="/app" /><span className="text-sm text-ink/60">Tableau de bord</span></header>
+      <main className="mx-auto w-full max-w-6xl space-y-6 px-4 pb-16">
+        <h1 className="font-display text-3xl font-bold text-bark">Est-ce que ça prend ?</h1>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+          {tiles.map(([l, v, h]) => (
+            <div key={l} className="card p-4"><p className="text-xs text-ink/60">{l}</p><p className="font-display text-2xl text-bark">{v}</p><p className="text-xs text-ink/50">{h}</p></div>
+          ))}
+        </div>
+
+        <section className="card overflow-x-auto p-0">
+          <h2 className="px-5 pt-4 font-display text-lg text-bark">Testeurs</h2>
+          <table className="mt-2 w-full min-w-[720px] text-sm">
+            <thead className="text-left text-xs text-ink/60">
+              <tr>{["Email", "Parcours", "Inscrit", "Dernière visite", "intervals", "Messages (7 j)", "Semaines validées", "Ressentis", "Coût IA"].map((h) => <th key={h} className="px-5 py-2 font-medium">{h}</th>)}</tr>
+            </thead>
+            <tbody className="divide-y divide-bark/5">
+              {users.map((u) => (
+                <tr key={u.email}>
+                  <td className="px-5 py-2">{u.email}</td>
+                  <td className="px-5 py-2">{u.source === "paris" ? "Paris" : u.source === "general" ? "Général" : ""}</td>
+                  <td className="px-5 py-2">{fmtDate(u.created_at)}</td>
+                  <td className="px-5 py-2">{fmtDate(u.last_active_at)}</td>
+                  <td className="px-5 py-2">{u.intervals ? "oui" : u.onboarded ? "non" : "profil à finir"}</td>
+                  <td className="px-5 py-2">{u.msgs} ({u.msgs7})</td>
+                  <td className="px-5 py-2">{u.accepted}</td>
+                  <td className="px-5 py-2">{u.feedback}</td>
+                  <td className="px-5 py-2">{usd(Number(u.spend))}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        <div className="grid gap-6 lg:grid-cols-2">
+          <section className="card">
+            <h2 className="font-display text-lg text-bark">Avis bêta</h2>
+            {avis.length ? avis.map((a, i) => (
+              <div key={i} className="border-b border-bark/5 py-3 text-sm last:border-0">
+                <p className="text-xs text-ink/55">{fmtDate(a.at)}, {a.email}{a.page ? `, ${a.page}` : ""}</p>
+                <p className="mt-1 whitespace-pre-wrap">{a.message}</p>
+              </div>
+            )) : <p className="mt-2 text-sm text-ink/60">Pas encore d&apos;avis.</p>}
+          </section>
+          <section className="card">
+            <h2 className="font-display text-lg text-bark">Demandes « Échanger avec Alexis »</h2>
+            {demandes.length ? demandes.map((d, i) => (
+              <div key={i} className="border-b border-bark/5 py-3 text-sm last:border-0">
+                <p className="text-xs text-ink/55">{fmtDate(d.at)}, {d.email}</p>
+                <p className="mt-1 whitespace-pre-wrap">{d.message}</p>
+              </div>
+            )) : <p className="mt-2 text-sm text-ink/60">Pas encore de demande.</p>}
+          </section>
+        </div>
+      </main>
+    </div>
+  );
+}

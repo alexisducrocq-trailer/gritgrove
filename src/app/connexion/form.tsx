@@ -2,7 +2,7 @@
 import { useActionState } from "react";
 import { sendLink, type LoginState } from "./actions";
 
-export function LoginForm() {
+export function LoginForm({ parcours }: { parcours: string }) {
   const [state, action, pending] = useActionState<LoginState, FormData>(sendLink, { status: "idle" });
   if (state.status === "sent") {
     return (
@@ -16,6 +16,7 @@ export function LoginForm() {
   }
   return (
     <form action={action} className="space-y-4">
+      <input type="hidden" name="parcours" value={parcours} />
       <div>
         <label htmlFor="email" className="label">Ton email</label>
         <input id="email" name="email" type="email" required autoComplete="email" placeholder="prenom@exemple.fr" className="input" />

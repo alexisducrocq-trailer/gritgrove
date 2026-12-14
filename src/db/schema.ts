@@ -46,6 +46,7 @@ export type Equipment = {
 export const profiles = pgTable("profiles", {
   userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
   firstName: text("first_name"),
+  source: text("source"), // parcours d'arrivée : "paris" | "general"
   sport: text("sport").notNull().default("course"),
   goalName: text("goal_name"),
   goalDate: date("goal_date"),
