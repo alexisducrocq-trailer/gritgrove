@@ -26,11 +26,11 @@ function Rich({ text }: { text: string }) {
   );
 }
 
-export function Chat({ initial, firstName, connected, hasPlan, hasDraft, beginner }: {
-  initial: Msg[]; firstName: string | null; connected: boolean; hasPlan: boolean; hasDraft: boolean; beginner: boolean;
+export function Chat({ initial, firstName, connected, hasPlan, hasDraft, beginner, prefill = "" }: {
+  initial: Msg[]; firstName: string | null; connected: boolean; hasPlan: boolean; hasDraft: boolean; beginner: boolean; prefill?: string;
 }) {
   const [msgs, setMsgs] = useState<Msg[]>(initial);
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(prefill);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<{ message: string; settings?: boolean } | null>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -49,7 +49,8 @@ export function Chat({ initial, firstName, connected, hasPlan, hasDraft, beginne
       setTimeout(() => { field.current?.focus(); field.current?.setSelectionRange(text.length, text.length); }, 300);
     };
     window.addEventListener("gg:ask", onAsk);
-    return () => window.removeEventListener("gg:ask", onAsk);
+    document.documentElement.dataset.chat = "1";
+    return () => { window.removeEventListener("gg:ask", onAsk); delete document.documentElement.dataset.chat; };
   }, []);
 
   const suggestions = hasDraft

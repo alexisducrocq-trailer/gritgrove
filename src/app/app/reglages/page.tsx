@@ -22,8 +22,21 @@ export default async function ReglagesPage({ searchParams }: PageProps<"/app/reg
     <div className="flex min-h-full flex-col">
       <AppHeader />
       <main className="mx-auto w-full max-w-2xl space-y-5 px-4 py-8">
-        <h1 className="font-display text-3xl font-bold text-bark">Réglages</h1>
+        <h1 className="title-cd text-[2.6rem]">Moi</h1>
         {sp.retire === "1" && <p className="card bg-cream text-sm">Ton accord est retiré et la connexion intervals.icu supprimée. Le coach ne lit plus tes données.</p>}
+
+        <nav aria-label="Ton espace" className="card divide-y divide-line p-0">
+          {[
+            { href: "/app/zones", t: "Mes zones", d: "Tes repères de fréquence cardiaque et d'allure" },
+            { href: "/app/coach-humain", t: "Échanger avec Alexis", d: "Un coach humain pour un doute ou une grosse décision" },
+            { href: "/app/avis", t: "Donner mon avis", d: "Ce qui te plaît, ce qui coince" },
+          ].map((l) => (
+            <Link key={l.href} href={l.href} className="flex items-center justify-between gap-3 px-5 py-4 hover:bg-paper">
+              <span><span className="block font-semibold">{l.t}</span><span className="text-sm text-muted">{l.d}</span></span>
+              <span aria-hidden="true" className="text-xl text-muted">›</span>
+            </Link>
+          ))}
+        </nav>
 
         <section className="card">
           <h2 className="font-semibold text-bark">Mon profil</h2>

@@ -3,10 +3,11 @@ import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
-import { IntervalsAuthError, IntervalsClient, EXTERNAL_PREFIX, type IcuActivity, type IcuEvent, type IcuWellness } from "@/lib/intervals";
+import { EXTERNAL_PREFIX } from "@/lib/intervals";
 import { getHistory } from "@/lib/coach/engine";
-import { todayParis } from "@/lib/coach/context";
 import { AppHeader } from "./nav";
+import { addDays, dayLabel, fmtMin, isRecent, isSession, loadTraining } from "./training";
+import { PlanView } from "./plan-view";
 import { Chat } from "./chat";
 import { ProposalCard } from "./proposal";
 import { AskButton } from "./ask";
@@ -25,25 +26,7 @@ import { PROTOCOL, SPORT_TITLE, type ZoneSport } from "@/lib/zones";
 
 export const metadata = { title: "Mon coach" };
 
-type Day = { date: string; planned: IcuEvent[]; done: IcuActivity[] };
-
-function mondayOf(dateStr: string) {
-  const d = new Date(`${dateStr}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
-  return d.toISOString().slice(0, 10);
-}
-function addDays(dateStr: string, n: number) {
-  const d = new Date(`${dateStr}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
-function fmtMin(sec?: number) {
-  if (!sec) return "";
-  const m = Math.round(sec / 60);
-  return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : `${m} min`;
-}
 const WEEKDAY = ["L", "M", "M", "J", "V", "S", "D"];
-const isSession = (e: IcuEvent) => e.category === "WORKOUT" || e.category.startsWith("RACE");
 
 /** Fraîcheur (condition moins fatigue) traduite en une phrase pour un débutant. */
 function formeVerdict(tsb: number) {
@@ -62,57 +45,13 @@ function teaser(text: string) {
   return end > 60 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(" "))}...`;
 }
 
-function dayLabel(dateStr: string) {
-  return new Date(`${dateStr}T12:00:00Z`).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-}
 
 export default async function AppPage() {
   const user = await requireUser();
   const [profile] = await db.select().from(schema.profiles).where(eq(schema.profiles.userId, user.id));
   if (!profile?.onboardedAt) redirect("/onboarding");
 
-  const today = todayParis();
-  const start = mondayOf(today);
-  const end = addDays(start, 13);
-  const histStart = addDays(start, -35); // 5 semaines passées pour la barre de régularité
-  const icu = await IntervalsClient.forUser(user.id);
-  const [conn] = await db.select().from(schema.intervalsConnections).where(eq(schema.intervalsConnections.userId, user.id));
-
-  let events: IcuEvent[] = [], acts: IcuActivity[] = [], well: IcuWellness[] = [];
-  let icuError: string | null = null;
-  if (icu) {
-    try {
-      [events, acts, well] = await Promise.all([
-        icu.events(histStart, end),
-        icu.activities(histStart, today),
-        icu.wellness(addDays(today, -7), today),
-      ]);
-    } catch (e) {
-      icuError = e instanceof IntervalsAuthError ? "expired" : "down";
-    }
-  }
-
-  const days: Day[] = Array.from({ length: 14 }, (_, i) => {
-    const date = addDays(start, i);
-    return {
-      date,
-      planned: events.filter((e) => e.start_date_local.startsWith(date)),
-      done: acts.filter((a) => a.start_date_local.startsWith(date)),
-    };
-  });
-  const latest = [...well].reverse().find((w) => w.ctl != null);
-
-  // Régularité : part du temps prévu réellement fait, semaine par semaine
-  const regularity = Array.from({ length: 6 }, (_, i) => {
-    const ws = addDays(histStart, i * 7), we = addDays(ws, 6);
-    const inWeek = (d: string) => d.slice(0, 10) >= ws && d.slice(0, 10) <= we;
-    const planned = events.filter((e) => e.category === "WORKOUT" && inWeek(e.start_date_local));
-    const plannedSec = planned.reduce((a, e) => a + (e.moving_time ?? 0), 0);
-    const doneSec = acts.filter((a) => inWeek(a.start_date_local)).reduce((a, x) => a + (x.moving_time ?? 0), 0);
-    const pairedCount = planned.filter((e) => e.paired_activity_id).length;
-    return { ws, current: i === 5, plannedSec, doneSec, plannedCount: planned.length, pairedCount, ratio: plannedSec ? Math.min(1, doneSec / plannedSec) : null };
-  });
-  const showRegularity = regularity.some((w) => w.plannedSec || w.doneSec);
+  const { today, icu, conn, events, acts, icuError, days, latest, regularity, showRegularity, pastWithPlan, regularityPct } = await loadTraining(user.id);
 
   // Ressenti : la séance la plus récente des 3 derniers jours sans réponse
   const recentActs = acts.filter((a) => a.start_date_local.slice(0, 10) >= addDays(today, -3)).sort((a, b) => b.start_date_local.localeCompare(a.start_date_local));
@@ -130,7 +69,7 @@ export default async function AppPage() {
     .from(schema.planProposals)
     .where(and(eq(schema.planProposals.userId, user.id), eq(schema.planProposals.status, "accepted")))
     .orderBy(desc(schema.planProposals.acceptedAt)).limit(1);
-  const justAccepted = lastAccepted?.at && Date.now() - lastAccepted.at.getTime() < 10 * 60_000 ? lastAccepted.n.length : null;
+  const justAccepted = lastAccepted?.at && isRecent(lastAccepted.at, 10 * 60_000) ? lastAccepted.n.length : null;
   const proposedByDate = new Map<string, ProposedWorkout[]>();
   for (const w of draft?.workouts ?? []) proposedByDate.set(w.date, [...(proposedByDate.get(w.date) ?? []), w]);
   await touchActivity(user.id);
@@ -164,10 +103,6 @@ export default async function AppPage() {
   const weekPlanned = week.filter((d) => d.state !== "rest" && d.state !== "proposed").length;
   const weekDone = week.filter((d) => d.state === "done").length;
 
-  // Régularité résumée : moyenne des semaines passées qui avaient un plan
-  const pastWithPlan = regularity.filter((w) => !w.current && w.ratio != null);
-  const regularityPct = pastWithPlan.length ? Math.round((pastWithPlan.reduce((a, w) => a + (w.ratio ?? 0), 0) / pastWithPlan.length) * 100) : null;
-
   const tsb = latest ? Math.round((latest.ctl ?? 0) - (latest.atl ?? 0)) : null;
   const lastCoach = [...history].reverse().find((m) => m.role === "assistant")?.content;
   const bubble = lastCoach
@@ -198,12 +133,18 @@ export default async function AppPage() {
             </div>
           )}
 
-          <a href="#coach" className="flex items-end gap-2.5">
+          <Link href="/app/coach" className="flex items-end gap-2.5">
             <span className={celebrate ? "hop inline-flex" : "inline-flex"}><CoachAvatar size={52} /></span>
             <span className="rounded-[18px] rounded-bl-[4px] border border-line bg-white px-3.5 py-3 text-sm leading-snug">
               {celebrate ? `Bravo, c'est validé : ${justAccepted} séance${justAccepted! > 1 ? "s" : ""} en route vers ta montre.` : bubble}
             </span>
-          </a>
+          </Link>
+          <Link href="/app/coach" className="flex h-12 items-center justify-between rounded-full border border-line bg-white pr-1.5 pl-4 text-sm text-muted lg:hidden">
+            Écris à ton coach...
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-rust text-white" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
+            </span>
+          </Link>
 
           {!conn || icuError === "expired" || conn.status === "expired" ? (
             <div className="card border-rust/30 bg-cream">
@@ -281,7 +222,7 @@ export default async function AppPage() {
           )}
           {showSurvey && <SurveyCard />}
           {draft && (
-            <ProposalCard summary={draft.summary} workouts={draft.workouts} removals={draft.removals} connected={Boolean(icu) && !icuError} />
+            <div id="proposition" className="scroll-mt-20"><ProposalCard summary={draft.summary} workouts={draft.workouts} removals={draft.removals} connected={Boolean(icu) && !icuError} /></div>
           )}
 
           {icu && !icuError && (
@@ -350,7 +291,7 @@ export default async function AppPage() {
           )}
         </section>
 
-        <section id="coach" className="h-[75vh] scroll-mt-4 lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:h-[calc(100vh-7rem)]">
+        <section id="coach" className="hidden lg:sticky lg:block lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:h-[calc(100vh-7rem)]">
           <Chat
             initial={history.map((m) => ({ role: m.role as "user" | "assistant", content: m.content }))}
             firstName={profile.firstName}
@@ -361,86 +302,9 @@ export default async function AppPage() {
           />
         </section>
 
-        <section id="plan" className="scroll-mt-4 space-y-5 lg:col-start-1 lg:row-start-2">
-          {showRegularity && (
-            <div className="card">
-              <h2 className="title-cd text-2xl">Ta régularité</h2>
-              <div className="mt-2 flex items-end gap-4">
-                {regularityPct != null && <p className="title-cd text-[2.6rem]">{regularityPct} %</p>}
-                <div className="flex h-10 flex-1 items-end gap-1.5" aria-hidden="true">
-                  {regularity.map((w) => {
-                    const pct = w.ratio == null ? null : Math.round(w.ratio * 100);
-                    const color = pct == null ? "bg-line" : pct >= 85 ? "bg-bark" : pct >= 50 ? "bg-rust" : "bg-peach";
-                    return <div key={w.ws} className={`flex-1 rounded-[3px] ${color} ${w.current ? "opacity-50" : ""}`} style={{ height: `${Math.max(8, pct ?? 8)}%` }} />;
-                  })}
-                </div>
-              </div>
-              <p className="mt-1 text-xs text-muted">Part du temps prévu que tu as réellement fait, sur les {pastWithPlan.length || 5} dernières semaines. La barre pâle, c&apos;est la semaine en cours.</p>
-              <details className="mt-2 text-sm">
-                <summary className="cursor-pointer font-semibold text-rust-dark">Semaine par semaine</summary>
-                <ul className="mt-2 space-y-1">
-                  {regularity.map((w) => {
-                    const pct = w.ratio == null ? null : Math.round(w.ratio * 100);
-                    const verdict = pct == null ? (w.doneSec ? `${fmtMin(w.doneSec)} sans plan` : "Rien de prévu")
-                      : w.current ? `${pct} %, en cours` : `${pct} %${w.plannedCount ? `, ${w.pairedCount} séance${w.pairedCount > 1 ? "s" : ""} sur ${w.plannedCount}` : ""}`;
-                    return (
-                      <li key={w.ws} className="flex justify-between gap-3">
-                        <span className="text-muted">{w.current ? "Cette semaine" : `Sem. du ${new Date(`${w.ws}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" })}`}</span>
-                        <span>{verdict}</span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </details>
-            </div>
-          )}
-          {[0, 1].map((w) => (
-            <div key={w} className="card p-0">
-              <h2 className="title-cd border-b border-line px-5 py-3.5 text-2xl">{w === 0 ? "Plan de la semaine" : "Semaine prochaine"}</h2>
-              <ul className="divide-y divide-bark/5">
-                {days.slice(w * 7, w * 7 + 7).map((d) => {
-                  const isToday = d.date === today;
-                  const past = d.date < today;
-                  return (
-                    <li key={d.date} className={`flex gap-3 px-5 py-2.5 text-sm ${isToday ? "bg-cream" : ""}`}>
-                      <span className={`w-24 shrink-0 capitalize ${isToday ? "font-semibold text-rust-dark" : "text-ink/60"}`}>{dayLabel(d.date)}</span>
-                      <div className="min-w-0 flex-1 space-y-1">
-                        {d.done.map((a) => (
-                          <p key={a.id} className="truncate">
-                            <span className="mr-1.5 inline-block rounded bg-peach px-1.5 text-xs font-semibold text-bark">fait</span>
-                            {a.name ?? a.type} <span className="text-ink/50">{fmtMin(a.moving_time)}{a.distance ? `, ${(a.distance / 1000).toFixed(1)} km` : ""}</span>
-                          </p>
-                        ))}
-                        {d.planned.filter((e) => !(past && e.paired_activity_id)).map((e) => (
-                          <details key={e.id} className="group">
-                            <summary className={`cursor-pointer list-none truncate ${past ? "text-ink/40 line-through" : ""}`}>
-                              {e.category === "WORKOUT" && (
-                                <span className={`mr-1.5 inline-block rounded px-1.5 text-xs font-semibold ${e.external_id?.startsWith(EXTERNAL_PREFIX) ? "bg-bark text-white" : "bg-bark/10 text-bark"}`}>prévu</span>
-                              )}
-                              {e.category.startsWith("RACE") && <span className="mr-1.5 inline-block rounded bg-rust px-1.5 text-xs font-semibold text-white">course</span>}
-                              {e.name ?? e.type} <span className="text-ink/50">{fmtMin(e.moving_time)}</span>
-                            </summary>
-                            {e.description && <pre className="mt-1 whitespace-pre-wrap rounded-lg bg-paper p-3 font-sans text-xs text-ink/80">{e.description}</pre>}
-                            {!past && e.category === "WORKOUT" && (
-                              <AskButton label="Demander une modification au coach" className="mt-1 text-xs font-medium text-rust-dark hover:underline"
-                                text={`Je voudrais modifier la séance « ${e.name ?? e.type} » du ${dayLabel(d.date)} : `} />
-                            )}
-                          </details>
-                        ))}
-                        {(proposedByDate.get(d.date) ?? []).filter((w) => !w.external_id).map((w, j) => (
-                          <p key={`p${j}`} className="truncate text-ink/70">
-                            <span className="mr-1.5 inline-block rounded border border-dashed border-rust px-1.5 text-xs font-semibold text-rust-dark">proposé</span>
-                            {w.name} <span className="text-ink/50">{fmtMin(w.duration_minutes * 60)}</span>
-                          </p>
-                        ))}
-                        {!d.done.length && !d.planned.length && !proposedByDate.get(d.date)?.length && <p className="text-ink/30">Repos</p>}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
+        <section id="plan" className="hidden space-y-5 lg:col-start-1 lg:row-start-2 lg:block">
+          <PlanView today={today} days={days} regularity={regularity} showRegularity={showRegularity} pastWithPlan={pastWithPlan}
+            regularityPct={regularityPct} proposedByDate={proposedByDate} />
         </section>
       </main>
     </div>

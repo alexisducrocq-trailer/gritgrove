@@ -3,7 +3,7 @@ import { useState, useTransition } from "react";
 import type { ProposedWorkout } from "@/db/schema";
 import { CoachAvatar } from "@/components/avatar";
 import { acceptProposal, discardProposal, removeProposedWorkout } from "./actions";
-import { askCoach } from "./ask";
+import { useAskCoach } from "./ask";
 import { SPORT_LABEL } from "@/lib/sports";
 
 function dayLabel(date: string) {
@@ -20,6 +20,7 @@ export function ProposalCard({ summary, workouts, removals, connected }: {
   connected: boolean;
 }) {
   const [pending, start] = useTransition();
+  const askCoach = useAskCoach();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const total = workouts.reduce((a, w) => a + w.duration_minutes, 0);
 
