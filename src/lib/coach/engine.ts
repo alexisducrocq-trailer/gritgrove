@@ -1,6 +1,6 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
-import { asc, desc, eq } from "drizzle-orm";
+import { asc, desc, eq, sql } from "drizzle-orm";
 import { ZodError } from "zod";
 import { db, schema } from "@/db";
 import { IntervalsAuthError, IntervalsClient } from "../intervals";
@@ -60,9 +60,17 @@ export async function askCoach(userId: string, userText: string): Promise<CoachR
     const role = m.role === "assistant" ? "assistant" : "user";
     // L'historique doit commencer par un message utilisateur
     if (messages.length === 0 && role === "assistant") continue;
-    messages.push({ role, content: m.content });
+    // Deux messages consécutifs du même rôle sont fusionnés : l'alternance reste correcte même si l'historique est imparfait.
+    const prev = messages[messages.length - 1];
+    if (prev && prev.role === role && typeof prev.content === "string") prev.content = `${prev.content}\n\n${m.content}`;
+    else messages.push({ role, content: m.content });
   }
-  messages.push({ role: "user", content: userText });
+  // La nouvelle question ne doit pas suivre un message utilisateur resté sans réponse.
+  const last = messages[messages.length - 1];
+  if (last?.role === "user" && typeof last.content === "string") messages.pop();
+  messages.push(last?.role === "user" && typeof last.content === "string"
+    ? { role: "user", content: `${last.content}\n\n${userText}` }
+    : { role: "user", content: userText });
 
   const client = new Anthropic({ apiKey: key.apiKey, maxRetries: 2, timeout: 120_000 });
   const ctx: ToolCtx = { userId, icu, proposalChanged: false };
@@ -123,9 +131,11 @@ export async function askCoach(userId: string, userText: string): Promise<CoachR
   }
 
   if (!reply) reply = "C'est fait.";
+  // Une seule horloge, celle de la base : la question est toujours datée juste avant sa réponse.
+  // (Mélanger l'heure du serveur et celle de la base inversait l'ordre quand les deux horloges différaient.)
   await db.insert(schema.messages).values([
-    { userId, role: "user", content: userText },
-    { userId, role: "assistant", content: reply, createdAt: new Date(Date.now() + 1) },
+    { userId, role: "user", content: userText, createdAt: sql`now()` },
+    { userId, role: "assistant", content: reply, createdAt: sql`now() + interval '1 millisecond'` },
   ]);
   return { ok: true, reply, proposalChanged: ctx.proposalChanged };
 }
