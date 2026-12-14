@@ -16,7 +16,9 @@ export default async function ConnecterPage({ searchParams }: PageProps<"/connec
   const sp = await searchParams;
   const [p] = await db.select().from(schema.profiles).where(eq(schema.profiles.userId, user.id));
   const [conn] = await db.select().from(schema.intervalsConnections).where(eq(schema.intervalsConnections.userId, user.id));
-  const oauthReady = Boolean(process.env.INTERVALS_CLIENT_ID);
+  // Le Client ID intervals.icu est un nombre : sinon on propose la clé API plutôt qu'une page d'erreur.
+  const oauthReady = /^\d+$/.test(process.env.INTERVALS_CLIENT_ID ?? "");
+  if (process.env.INTERVALS_CLIENT_ID && !oauthReady) console.error("[intervals] INTERVALS_CLIENT_ID doit être un nombre : vérifier la variable d'environnement.");
   const watch = p?.equipment?.watch ?? "montre";
   const err = typeof sp.erreur === "string" ? ERRORS[sp.erreur] : undefined;
 
