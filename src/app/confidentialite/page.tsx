@@ -18,6 +18,7 @@ export default function Page() {
         <li>Données d&apos;entraînement et de santé lues sur intervals.icu avec votre accord : activités (durée, distance, dénivelé, charge, fréquence cardiaque, puissance), forme (fréquence cardiaque au repos, variabilité cardiaque, sommeil, ressenti), seuils et zones d&apos;entraînement (fréquence cardiaque seuil et maximale, allure seuil, puissance seuil), calendrier. Ces données sont lues au moment où le coach en a besoin et ne sont pas copiées dans notre base.</li>
         <li>Conversation avec le coach, propositions de séances en attente ou validées, et volume d&apos;utilisation du service.</li>
         <li>Ressenti que vous notez après vos séances (effort de 1 à 10, état des jambes), traité comme une donnée de santé avec votre consentement.</li>
+        <li>Tests de zones : date prévue, puis seuils retenus (fréquence cardiaque seuil et maximale, allure seuil, puissance seuil), traités comme des données de santé avec votre consentement. Ils servent à éditer votre document « Mes zones ».</li>
         <li>Avis que vous envoyez pendant la bêta.</li>
         <li>Date de votre dernière visite dans l&apos;app et date du dernier email de rappel envoyé.</li>
         <li>Jeton de connexion intervals.icu et, si vous en ajoutez une, votre clé Anthropic : stockés chiffrés.</li>

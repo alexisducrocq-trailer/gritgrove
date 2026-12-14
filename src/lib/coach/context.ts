@@ -3,6 +3,7 @@ import { and, eq, gte } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { IntervalsClient, IcuActivity, IcuWellness, IcuEvent, IcuAthlete } from "../intervals";
 import { EXTERNAL_PREFIX } from "../intervals";
+import { zoneTestsText } from "../zone-tests";
 
 type Profile = typeof schema.profiles.$inferSelect;
 
@@ -113,6 +114,7 @@ export async function buildContext(profile: Profile | undefined, icu: IntervalsC
   const today = todayParis();
   const weekday = new Date().toLocaleDateString("fr-FR", { weekday: "long", timeZone: "Europe/Paris" });
   const out = [`Date du jour : ${weekday} ${today} (heure de Paris).`, "", "PROFIL", profileText(profile)];
+  if (profile) out.push("", "TESTS DE ZONES (GritGrove)", await zoneTestsText(profile.userId));
 
   if (!icu) {
     out.push("", "intervals.icu n'est pas connecté : tu ne peux ni lire l'historique ni écrire de séances. Invite l'athlète à le connecter depuis l'app.");

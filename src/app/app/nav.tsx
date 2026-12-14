@@ -6,6 +6,7 @@ import { Logo } from "@/components/brand";
 
 const LINKS = [
   { href: "/app", label: "Mon coach" },
+  { href: "/app/zones", label: "Mes zones" },
   { href: "/app/coach-humain", label: "Échanger avec Alexis" },
   { href: "/app/avis", label: "Donner mon avis" },
   { href: "/app/reglages", label: "Réglages" },

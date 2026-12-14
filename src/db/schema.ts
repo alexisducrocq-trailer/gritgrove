@@ -149,3 +149,21 @@ export const betaFeedback = pgTable("beta_feedback", {
   message: text("message").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Tests de zones : programmés par le coach, puis complétés avec les seuils mesurés. */
+export const zoneTests = pgTable("zone_tests", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  sport: text("sport").notNull(),                 // "course" | "velo"
+  status: text("status").notNull().default("planned"), // "planned" | "done" | "cancelled"
+  plannedDate: date("planned_date"),
+  protocol: text("protocol"),                     // résumé du protocole annoncé
+  testedOn: date("tested_on"),
+  source: text("source"),                         // "test" | "course" | "intervals"
+  lthr: integer("lthr"),                          // FC seuil
+  maxHr: integer("max_hr"),
+  thresholdPaceSec: integer("threshold_pace_sec"),// allure seuil en secondes par km
+  ftp: integer("ftp"),                            // watts
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("zone_tests_user_idx").on(t.userId, t.sport, t.status)]);

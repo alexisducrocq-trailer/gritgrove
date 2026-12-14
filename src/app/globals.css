@@ -52,3 +52,10 @@ body {
 }
 @utility hop { animation: gg-hop 0.9s ease-out 0.3s 2; }
 @media (prefers-reduced-motion: reduce) { .hop { animation: none; } }
+
+/* Document « Mes zones » : une page A4 paysage à l'impression. */
+@media print {
+  @page { size: A4 landscape; margin: 0; }
+  body { background: white; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .zones-doc { break-inside: avoid; }
+}

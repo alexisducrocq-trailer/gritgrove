@@ -18,6 +18,8 @@ import { and, desc } from "drizzle-orm";
 import type { ProposedWorkout } from "@/db/schema";
 import { CoachAvatar } from "@/components/avatar";
 import { SPORT_LABEL } from "@/lib/sports";
+import { nextPlannedTest, zoneSportsFor, zoneState } from "@/lib/zone-tests";
+import { PROTOCOL, SPORT_TITLE, type ZoneSport } from "@/lib/zones";
 
 export const metadata = { title: "Mon coach" };
 
@@ -128,6 +130,12 @@ export default async function AppPage() {
   const proposedByDate = new Map<string, ProposedWorkout[]>();
   for (const w of draft?.workouts ?? []) proposedByDate.set(w.date, [...(proposedByDate.get(w.date) ?? []), w]);
   await touchActivity(user.id);
+
+  // Test de zones : mis en avant dès qu'il est programmé
+  const zoneTest = await nextPlannedTest(user.id);
+  const daysToTest = zoneTest?.plannedDate ? Math.round((Date.parse(zoneTest.plannedDate) - Date.parse(today)) / 86400_000) : null;
+  const showTest = zoneTest && daysToTest != null && daysToTest >= 0;
+  const zonesReady = (await Promise.all(zoneSportsFor(profile.sport).map((s) => zoneState(user.id, s)))).some((z) => z.current);
 
   // Bloc objectif : progression entre l'inscription et le jour J
   const goalStart = (profile.onboardedAt ?? new Date()).toISOString().slice(0, 10);
@@ -249,6 +257,20 @@ export default async function AppPage() {
             </div>
           )}
 
+          {showTest && (
+            <Link href={`/app/zones?sport=${zoneTest!.sport}`} className="block rounded-[22px] border-2 border-rust bg-cream p-5">
+              <div className="flex items-center justify-between gap-3">
+                <span className="rounded-full bg-rust px-2.5 py-1 text-[11px] font-bold tracking-[0.06em] text-white">TEST DE ZONES</span>
+                <span className="title-cd text-3xl text-rust">{daysToTest === 0 ? "Aujourd'hui" : `J-${daysToTest}`}</span>
+              </div>
+              <p className="title-cd mt-2 text-[2rem]">{PROTOCOL[zoneTest!.sport as ZoneSport]?.title ?? "Test de zones"}, {SPORT_TITLE[zoneTest!.sport as ZoneSport]?.toLowerCase()}</p>
+              <p className="mt-1 text-sm text-ink/80 first-letter:uppercase">
+                {new Date(`${zoneTest!.plannedDate}T12:00:00Z`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}. Ce test fixe tes zones : ensuite, chaque séance tombe juste. Un effort dur mais court, à préparer comme une petite course.
+              </p>
+              <p className="mt-3 text-sm font-semibold text-rust-dark">Voir le protocole et comment s&apos;y préparer</p>
+            </Link>
+          )}
+
           {toRate && !draft && (
             <SessionFeedbackCard activityId={String(toRate.id)} date={toRate.start_date_local.slice(0, 10)}
               label={`${toRate.name ?? toRate.type} du ${dayLabel(toRate.start_date_local.slice(0, 10))}${toRate.moving_time ? `, ${fmtMin(toRate.moving_time)}` : ""}`} />
@@ -308,6 +330,18 @@ export default async function AppPage() {
                 </div>
               </details>
             </div>
+          )}
+
+          {!showTest && (
+            <Link href="/app/zones" className="card flex items-center justify-between gap-3">
+              <span>
+                <span className="title-cd block text-2xl">Mes zones</span>
+                <span className="text-sm text-muted">{zonesReady ? "Tes repères de fréquence cardiaque et d'allure, à garder sous la main." : "Comprendre les zones d'effort et comment on s'en sert pour progresser."}</span>
+              </span>
+              <span aria-hidden="true" className="flex h-9 shrink-0 items-end gap-1">
+                {["#FDECDA", "#F2A16D", "#C65E33", "#8C2E13", "#1C1410"].map((c, i) => <span key={c} className="w-2.5 rounded-sm border border-line" style={{ background: c, height: `${40 + i * 15}%` }} />)}
+              </span>
+            </Link>
           )}
         </section>
 

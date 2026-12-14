@@ -19,7 +19,9 @@ export async function GET() {
     .from(schema.sessionFeedback).where(eq(schema.sessionFeedback.userId, user.id));
   const betaFeedback = await db.select({ page: schema.betaFeedback.page, message: schema.betaFeedback.message, createdAt: schema.betaFeedback.createdAt })
     .from(schema.betaFeedback).where(eq(schema.betaFeedback.userId, user.id));
-  const body = JSON.stringify({ exportedAt: new Date(), account: { email: user.email, createdAt: user.createdAt, consentHealthAt: user.consentHealthAt }, profile, intervalsConnection: conn ?? null, messages, usage, contacts, sessionFeedback, betaFeedback }, null, 2);
+  const zoneTests = await db.select({ sport: schema.zoneTests.sport, status: schema.zoneTests.status, plannedDate: schema.zoneTests.plannedDate, testedOn: schema.zoneTests.testedOn, source: schema.zoneTests.source, lthr: schema.zoneTests.lthr, maxHr: schema.zoneTests.maxHr, thresholdPaceSec: schema.zoneTests.thresholdPaceSec, ftp: schema.zoneTests.ftp })
+    .from(schema.zoneTests).where(eq(schema.zoneTests.userId, user.id));
+  const body = JSON.stringify({ exportedAt: new Date(), account: { email: user.email, createdAt: user.createdAt, consentHealthAt: user.consentHealthAt }, profile, intervalsConnection: conn ?? null, messages, usage, contacts, sessionFeedback, betaFeedback, zoneTests }, null, 2);
   return new NextResponse(body, {
     headers: { "content-type": "application/json; charset=utf-8", "content-disposition": 'attachment; filename="gritgrove-mes-donnees.json"' },
   });

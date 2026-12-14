@@ -6,6 +6,8 @@ import { db, schema } from "@/db";
 import { EXTERNAL_PREFIX, type IntervalsClient } from "../intervals";
 import { activityLine, wellnessLine, eventLine } from "./context";
 import { saveDraft } from "./proposals";
+import { cancelTest, recordResults, scheduleTest } from "../zone-tests";
+import { parsePace } from "../zones";
 
 const dateRe = /^\d{4}-\d{2}-\d{2}$/;
 const DateStr = z.string().regex(dateRe);
@@ -29,6 +31,13 @@ const schemas = {
     remove_event_ids: z.array(z.number().int()).max(28).optional(),
   }),
   save_athlete_note: z.object({ note: z.string().min(3).max(500) }),
+  schedule_zone_test: z.object({ sport: z.enum(["course", "velo"]), date: DateStr, protocol: z.string().min(3).max(300) }),
+  cancel_zone_test: z.object({ sport: z.enum(["course", "velo"]) }),
+  record_zone_results: z.object({
+    sport: z.enum(["course", "velo"]), tested_on: DateStr, source: z.enum(["test", "course", "intervals"]),
+    lthr: z.number().int().min(90).max(220).optional(), max_hr: z.number().int().min(120).max(230).optional(),
+    threshold_pace: z.string().max(10).optional(), ftp: z.number().int().min(50).max(600).optional(),
+  }),
 };
 
 export const TOOL_DEFS: Anthropic.Beta.BetaTool[] = [
@@ -83,6 +92,32 @@ export const TOOL_DEFS: Anthropic.Beta.BetaTool[] = [
   },
 ];
 
+TOOL_DEFS.push(
+  {
+    name: "schedule_zone_test",
+    description: "Programme (ou déplace) le test de zones de l'athlète. Il s'affiche en évidence dans l'app avec un compte à rebours et les conseils de préparation. Appelle-le en même temps que propose_plan qui contient la séance de test.",
+    input_schema: { type: "object", properties: {
+      sport: { type: "string", enum: ["course", "velo"] }, date: { type: "string", description: "YYYY-MM-DD" },
+      protocol: { type: "string", description: "Protocole en une phrase, ex. « 30 min à effort maximal régulier après 15 min d'échauffement »" },
+    }, required: ["sport", "date", "protocol"], additionalProperties: false },
+  },
+  {
+    name: "cancel_zone_test",
+    description: "Annule le test de zones programmé pour ce sport (blessure, maladie, report sans date).",
+    input_schema: { type: "object", properties: { sport: { type: "string", enum: ["course", "velo"] } }, required: ["sport"], additionalProperties: false },
+  },
+  {
+    name: "record_zone_results",
+    description: "Enregistre les seuils retenus après un test (source test), une course récente (source course) ou des réglages intervals.icu jugés fiables (source intervals). Le document « Mes zones » de l'athlète se remplit alors avec ses valeurs.",
+    input_schema: { type: "object", properties: {
+      sport: { type: "string", enum: ["course", "velo"] }, tested_on: { type: "string", description: "YYYY-MM-DD" },
+      source: { type: "string", enum: ["test", "course", "intervals"] },
+      lthr: { type: "integer", description: "FC seuil en bpm" }, max_hr: { type: "integer", description: "FC max en bpm si connue" },
+      threshold_pace: { type: "string", description: "Allure seuil course, format m:ss par km, ex. 4:50" }, ftp: { type: "integer", description: "FTP vélo en watts" },
+    }, required: ["sport", "tested_on", "source"], additionalProperties: false },
+  },
+);
+
 export type ToolCtx = { userId: string; icu: IntervalsClient | null; proposalChanged: boolean };
 
 export async function runTool(name: string, rawInput: unknown, ctx: ToolCtx): Promise<string> {
@@ -92,6 +127,24 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolCtx): Pr
     const notes = [p?.n, `- ${note}`].filter(Boolean).join("\n").slice(-4000);
     await db.update(schema.profiles).set({ coachNotes: notes, updatedAt: new Date() }).where(eq(schema.profiles.userId, ctx.userId));
     return "Note enregistrée.";
+  }
+  if (name === "schedule_zone_test") {
+    const i = schemas.schedule_zone_test.parse(rawInput);
+    await scheduleTest(ctx.userId, i.sport, i.date, i.protocol);
+    return `Test de zones programmé le ${i.date}. L'athlète le voit en évidence dans l'app avec les conseils de préparation.`;
+  }
+  if (name === "cancel_zone_test") {
+    const i = schemas.cancel_zone_test.parse(rawInput);
+    await cancelTest(ctx.userId, i.sport);
+    return "Test annulé.";
+  }
+  if (name === "record_zone_results") {
+    const i = schemas.record_zone_results.parse(rawInput);
+    const pace = i.threshold_pace ? parsePace(i.threshold_pace) : null;
+    if (i.threshold_pace && !pace) return "Allure seuil illisible : utilise le format m:ss, par exemple 4:50.";
+    if (!i.lthr && !pace && !i.ftp) return "Aucune valeur fournie : rien n'a été enregistré.";
+    await recordResults(ctx.userId, i.sport, { testedOn: i.tested_on, source: i.source, lthr: i.lthr, maxHr: i.max_hr, thresholdPaceSec: pace ?? undefined, ftp: i.ftp });
+    return "Seuils enregistrés. Le document « Mes zones » affiche maintenant les valeurs de l'athlète (onglet Zones de l'app).";
   }
   const icu = ctx.icu;
   if (!icu) return "intervals.icu n'est pas connecté.";

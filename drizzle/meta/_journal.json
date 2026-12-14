@@ -43,6 +43,13 @@
       "when": 1797262336735,
       "tag": "0005_course_distance_dplus",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797264760069,
+      "tag": "0006_tests_de_zones",
+      "breakpoints": true
     }
   ]
 }
