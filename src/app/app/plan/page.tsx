@@ -7,6 +7,7 @@ import { getDraft } from "@/lib/coach/proposals";
 import type { ProposedWorkout } from "@/db/schema";
 import { AppHeader } from "../nav";
 import { PlanView } from "../plan-view";
+import { EmptyWeek } from "../empty-week";
 import { loadTraining } from "../training";
 
 export const metadata = { title: "Plan" };
@@ -24,7 +25,7 @@ export default async function PlanPage() {
       <AppHeader />
       <main className="mx-auto w-full max-w-2xl space-y-5 px-4 py-5">
         <h1 className="title-cd text-[2.6rem]">Ton plan</h1>
-        {!t.icu || t.icuError ? (
+        {!t.hasPlan ? (
           <div className="card">
             <p className="text-sm text-ink/75">{t.icuError === "down" ? "intervals.icu ne répond pas pour le moment. Ton plan s'affichera dès son retour." : "Relie intervals.icu pour voir ton plan et tes séances."}</p>
             {t.icuError !== "down" && <Link href="/connecter" className="btn-primary mt-3">Relier intervals.icu</Link>}
@@ -37,8 +38,8 @@ export default async function PlanPage() {
                 <span className="shrink-0 text-sm font-bold text-peach">Voir</span>
               </Link>
             )}
-            <PlanView today={t.today} days={t.days} regularity={t.regularity} showRegularity={t.showRegularity} pastWithPlan={t.pastWithPlan}
-              regularityPct={t.regularityPct} proposedByDate={proposedByDate} />
+            {!draft && !t.days.some((d) => d.planned.length || d.done.length) ? <EmptyWeek /> : <PlanView today={t.today} days={t.days} regularity={t.regularity} showRegularity={t.showRegularity} pastWithPlan={t.pastWithPlan}
+              regularityPct={t.regularityPct} proposedByDate={proposedByDate} local={t.local} />}
           </>
         )}
       </main>

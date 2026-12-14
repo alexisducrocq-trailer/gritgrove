@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   openGraph: {
     siteName: "GritGrove", locale: "fr_FR", type: "website",
     title: "GritGrove, ton coach d'endurance pour progresser",
-    description: "Course, trail, vélo, triathlon : un coach qui part de tes séances, tient compte de tes horaires et t'envoie tes entraînements sur ta montre. Bêta gratuite.",
+    description: "Course, trail, marche, vélo, triathlon : un coach qui part de tes séances, tient compte de tes horaires et t'envoie tes entraînements sur ta montre. Bêta gratuite.",
     images: [{ url: "/icon-512.png", width: 512, height: 512 }],
   },
   applicationName: "GritGrove",

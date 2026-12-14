@@ -11,7 +11,8 @@ const DAYS = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"] as const;
 
 const Onboarding = z.object({
   firstName: z.string().trim().max(40).optional(),
-  sport: z.enum(["course", "trail", "velo", "triathlon", "natation", "autre"]),
+  sport: z.enum(["course", "trail", "marche", "velo", "triathlon", "natation", "autre"]),
+  sportDetail: z.string().trim().max(80).optional(),
   goalName: z.string().trim().max(120).optional(),
   goalDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")),
   goalTarget: z.string().trim().max(120).optional(),
@@ -51,6 +52,7 @@ export async function saveOnboarding(input: OnboardingInput): Promise<{ error?: 
     userId: user.id,
     firstName: d.firstName || null,
     sport: d.sport,
+    sportDetail: d.sport === "autre" ? d.sportDetail || null : null,
     goalName: d.goalName || null,
     goalDate: d.goalDate || null,
     goalTarget: d.goalTarget || null,

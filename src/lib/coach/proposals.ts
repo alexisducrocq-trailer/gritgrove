@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { db, schema } from "@/db";
 import type { ProposedWorkout } from "@/db/schema";
 import { EXTERNAL_PREFIX, IntervalsClient } from "../intervals";
+import { saveLocalWorkouts } from "../local-plan";
 
 export type Proposal = typeof schema.planProposals.$inferSelect;
 
@@ -43,13 +44,24 @@ export async function discardDraft(userId: string) {
   if (d) await db.update(schema.planProposals).set({ status: "discarded", updatedAt: new Date() }).where(eq(schema.planProposals.id, d.id));
 }
 
-export type AcceptResult = { ok: true; written: number; removed: number } | { ok: false; message: string };
+export type AcceptResult = { ok: true; written: number; removed: number; local?: boolean } | { ok: false; message: string };
 
 export async function acceptDraft(userId: string): Promise<AcceptResult> {
   const d = await getDraft(userId);
   if (!d) return { ok: false, message: "Aucune proposition en attente." };
   const icu = await IntervalsClient.forUser(userId);
-  if (!icu) return { ok: false, message: "Relie d'abord intervals.icu pour envoyer les séances sur ta montre." };
+  if (!icu) {
+    // Pas de montre reliée : le plan est gardé dans GritGrove, l'athlète coche ses séances lui-même.
+    await saveLocalWorkouts(userId, d.workouts);
+    await db.update(schema.planProposals)
+      .set({ status: "accepted", acceptedAt: new Date(), updatedAt: new Date() })
+      .where(eq(schema.planProposals.id, d.id));
+    await db.insert(schema.messages).values({
+      userId, role: "user",
+      content: `[Proposition validée : ${d.workouts.length} séance(s) gardée(s) dans GritGrove, sans montre reliée.]`,
+    });
+    return { ok: true, written: d.workouts.length, removed: 0, local: true };
+  }
 
   const events = d.workouts.map((w) => ({
     category: "WORKOUT",

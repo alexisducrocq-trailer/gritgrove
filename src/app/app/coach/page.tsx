@@ -37,6 +37,7 @@ export default async function CoachPage({ searchParams }: PageProps<"/app/coach"
             hasPlan={true}
             hasDraft={Boolean(draft)}
             beginner={profile.experience === "debutant"}
+            noWatch={profile.equipment?.watch !== undefined && profile.equipment.watch !== "montre"}
             prefill={prefill}
           />
         </section>

@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { IntervalsAuthError, IntervalsClient, type IcuActivity, type IcuEvent, type IcuWellness } from "@/lib/intervals";
 import { todayParis } from "@/lib/coach/context";
+import { localPlan } from "@/lib/local-plan";
 
 /** Données d'entraînement partagées par les onglets Accueil et Plan. */
 export type Day = { date: string; planned: IcuEvent[]; done: IcuActivity[] };
@@ -38,7 +39,12 @@ export async function loadTraining(userId: string) {
 
   let events: IcuEvent[] = [], acts: IcuActivity[] = [], well: IcuWellness[] = [];
   let icuError: string | null = null;
-  if (icu) {
+  let local = false;
+  if (!icu && !conn) {
+    // Pas d'intervals.icu : on affiche le plan gardé dans GritGrove.
+    const lp = await localPlan(userId, histStart, end);
+    events = lp.events; acts = lp.acts; local = true;
+  } else if (icu) {
     try {
       [events, acts, well] = await Promise.all([
         icu.events(histStart, end),
@@ -74,7 +80,9 @@ export async function loadTraining(userId: string) {
 
   const pastWithPlan = regularity.filter((w) => !w.current && w.ratio != null);
   const regularityPct = pastWithPlan.length ? Math.round((pastWithPlan.reduce((a, w) => a + (w.ratio ?? 0), 0) / pastWithPlan.length) * 100) : null;
-  return { today, start, icu, conn, events, acts, well, icuError, days, latest, regularity, showRegularity, pastWithPlan, regularityPct };
+  /** Vrai quand on a de quoi afficher un plan (intervals.icu qui répond, ou plan local). */
+  const hasPlan = Boolean(icu && !icuError) || local;
+  return { today, start, icu, conn, local, hasPlan, events, acts, well, icuError, days, latest, regularity, showRegularity, pastWithPlan, regularityPct };
 }
 
 /** Vrai si la date est plus récente que `ms` millisecondes. */

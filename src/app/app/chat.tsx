@@ -26,8 +26,8 @@ function Rich({ text }: { text: string }) {
   );
 }
 
-export function Chat({ initial, firstName, connected, hasPlan, hasDraft, beginner, prefill = "" }: {
-  initial: Msg[]; firstName: string | null; connected: boolean; hasPlan: boolean; hasDraft: boolean; beginner: boolean; prefill?: string;
+export function Chat({ initial, firstName, connected, hasPlan, hasDraft, beginner, prefill = "", noWatch = false }: {
+  initial: Msg[]; firstName: string | null; connected: boolean; hasPlan: boolean; hasDraft: boolean; beginner: boolean; prefill?: string; noWatch?: boolean;
 }) {
   const [msgs, setMsgs] = useState<Msg[]>(initial);
   const [input, setInput] = useState(prefill);
@@ -108,7 +108,9 @@ export function Chat({ initial, firstName, connected, hasPlan, hasDraft, beginne
                   ? beginner
                     ? "On va y aller progressivement. Demande-moi ta semaine à venir : je regarde d'abord ce que tu fais déjà, puis je te propose des séances simples. Tu pourras les commenter avant de valider."
                     : "Demande-moi ta semaine à venir : je pars de ton historique réel, je te propose les séances, tu les commentes si besoin, et elles partent sur ta montre quand tu valides."
-                  : "Demande-moi ta semaine à venir : je pars de ce que tu m'as dit sur toi et je te propose des séances. Tu les commentes si besoin, et au moment de valider on relie ta montre pour les y envoyer."}
+                  : noWatch
+                    ? "Demande-moi ta semaine à venir : je pars de ce que tu m'as dit sur toi et je te propose des séances simples, en minutes et en sensations. Tu les valides, elles restent dans ton plan et tu les coches quand elles sont faites."
+                    : "Demande-moi ta semaine à venir : je pars de ce que tu m'as dit sur toi et je te propose des séances. Tu les commentes si besoin, et au moment de valider on relie ta montre pour les y envoyer."}
               </p>
             </div>
           </div>

@@ -28,7 +28,7 @@ export default async function ReglagesPage({ searchParams }: PageProps<"/app/reg
         <nav aria-label="Ton espace" className="card divide-y divide-line p-0">
           {[
             { href: "/app/zones", t: "Mes zones", d: "Tes repères de fréquence cardiaque et d'allure" },
-            { href: "/app/coach-humain", t: "Échanger avec Alexis", d: "Un coach humain pour un doute ou une grosse décision" },
+            { href: "/app/coach-humain", t: "Coach humain : échanger avec Alexis", d: "Un coach humain pour un doute ou une grosse décision" },
             { href: "/app/avis", t: "Donner mon avis", d: "Ce qui te plaît, ce qui coince" },
           ].map((l) => (
             <Link key={l.href} href={l.href} className="flex items-center justify-between gap-3 px-5 py-4 hover:bg-paper">
@@ -73,7 +73,7 @@ export default async function ReglagesPage({ searchParams }: PageProps<"/app/reg
             <>
               <p className="mt-1 text-sm text-ink/70">
                 Pendant la bêta, GritGrove t&apos;offre l&apos;équivalent de {FREE_QUOTA_USD} $ d&apos;échanges avec le coach, soit plusieurs semaines d&apos;usage normal.
-                Il t&apos;en reste environ <strong>{left.toFixed(2)} $</strong>.
+                Il t&apos;en reste environ <strong>{left.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $</strong>.
               </p>
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-bark/10"><div className="h-full bg-rust" style={{ width: `${pct}%` }} /></div>
               <details className="mt-4 text-sm">

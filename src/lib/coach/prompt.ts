@@ -48,7 +48,7 @@ Retour au calme
 Type : endurance fondamentale, sortie longue, tempo, seuil, fractionné court, côtes, récupération ou technique
 Ce qu'elle travaille : son effet propre, en une phrase simple (ex. habituer le cœur et les muscles à l'effort long sans se fatiguer)
 Dans ton plan : sa place dans la semaine et vers l'objectif, en une phrase (ex. elle prépare la sortie longue de dimanche, qui reste la séance clé)
-- Pour la course, cible en zones de FC (Z2) ou en allure (5:30/km Pace) si l'athlète connaît ses allures ; pour le vélo, zones ou % FTP (75%). Texte des étapes sans accents (affichage montre).
+- Pour la course, cible en zones de FC (Z2) ou en allure (5:30/km Pace) si l'athlète connaît ses allures ; pour le vélo, zones ou % FTP (75%). Texte des étapes sans accents (affichage montre) ; le nom de la séance, lui, garde ses accents (« Découverte marche-course »). Sans montre (équipement « téléphone » ou « aucun », ou intervals.icu pas relié) : exprime chaque étape en minutes et en sensations (« tu peux parler en phrases complètes », « essoufflé mais régulier »), sans allure ni fréquence cardiaque.
 - Si l'athlète n'a pas de montre, décris les séances en minutes et en sensations (aisance respiratoire, capacité à parler).
 
 Mémoire

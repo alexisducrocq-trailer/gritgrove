@@ -4,6 +4,7 @@ import { db, schema } from "@/db";
 import type { IntervalsClient, IcuActivity, IcuWellness, IcuEvent, IcuAthlete } from "../intervals";
 import { EXTERNAL_PREFIX } from "../intervals";
 import { zoneTestsText } from "../zone-tests";
+import { localPlanText } from "../local-plan";
 
 type Profile = typeof schema.profiles.$inferSelect;
 
@@ -63,12 +64,12 @@ export function profileText(p: Profile | undefined): string {
   if (!p) return "Profil non renseigné.";
   const lines: string[] = [];
   if (p.firstName) lines.push(`Prénom : ${p.firstName}`);
-  lines.push(`Sport principal : ${p.sport}`);
+  lines.push(`Sport principal : ${p.sport === "marche" ? "marche ou marche nordique" : p.sport}${p.sportDetail ? ` (${p.sportDetail})` : ""}`);
   if (p.goalName) {
     const days = p.goalDate ? Math.round((Date.parse(p.goalDate) - Date.parse(todayParis())) / 86400_000) : null;
     const format = [p.goalDistanceKm ? `${p.goalDistanceKm} km` : "", p.goalElevationM ? `${p.goalElevationM} m D+` : ""].filter(Boolean).join(", ");
     lines.push(`Objectif : ${p.goalName}${format ? ` (${format})` : ""}${p.goalDate ? ` le ${p.goalDate} (dans ${days} jours, soit ${Math.floor((days ?? 0) / 7)} semaines)` : ""}${p.goalTarget ? `, visée : ${p.goalTarget}` : ""}`);
-  } else lines.push("Objectif : pas de course fixée, progression générale.");
+  } else lines.push(`Objectif : pas de course fixée, progression générale.${p.goalTarget ? ` Ce que l'athlète veut en retirer : ${p.goalTarget}` : ""}`);
   if (p.experience) lines.push(`Niveau déclaré : ${({ debutant: "débutant en sport d'endurance", premier_marathon: "pratique régulière sans plan structuré", confirme: "confirmé, habitué des compétitions et des plans" } as Record<string, string>)[p.experience] ?? p.experience}`);
   if (p.weeklyVolume) lines.push(`Volume actuel déclaré : ${p.weeklyVolume}`);
   if (p.availability) {
@@ -117,7 +118,11 @@ export async function buildContext(profile: Profile | undefined, icu: IntervalsC
   if (profile) out.push("", "TESTS DE ZONES (GritGrove)", await zoneTestsText(profile.userId));
 
   if (!icu) {
-    out.push("", "INTERVALS.ICU PAS ENCORE RELIÉ", "Tu n'as ni historique ni calendrier. Appuie-toi sur le profil déclaré (niveau, volume hebdomadaire, disponibilités, séances régulières) et reste prudent : une première semaine plutôt en dessous du volume annoncé. Tu peux proposer la semaine normalement avec propose_plan. L'app demandera à l'athlète de relier sa montre au moment de valider : ne lui demande pas de le faire avant, dis-le seulement en une phrase quand tu proposes. Une fois relié, tu ajusteras avec ses vraies données.");
+    const noWatch = profile?.equipment?.watch && profile.equipment.watch !== "montre";
+    out.push("", "INTERVALS.ICU PAS RELIÉ", `Tu n'as pas d'historique automatique. Appuie-toi sur le profil déclaré (niveau, volume hebdomadaire, disponibilités, séances régulières) et sur les séances cochées ci-dessous, et reste prudent : une première semaine plutôt en dessous du volume annoncé. Tu proposes la semaine normalement avec propose_plan. ${noWatch
+      ? "L'athlète n'a pas de montre : il peut valider sans rien relier, ses séances restent dans GritGrove et il les coche quand elles sont faites. Ne lui demande pas de créer de compte intervals.icu ; tu peux juste dire qu'il pourra relier une montre plus tard s'il en a une."
+      : "Au moment de valider, l'app lui propose de relier sa montre ou de garder les séances dans GritGrove : ne lui demande pas de relier avant, dis-le seulement en une phrase quand tu proposes."} Pour modifier une séance validée, reprends son external_id.`);
+    if (profile) out.push("", "SÉANCES VALIDÉES DANS GRITGROVE (6 dernières semaines et 2 à venir)", await localPlanText(profile.userId, todayParis(-42), todayParis(14)));
     return out.join("\n");
   }
   const [athlete, acts, well, evs] = await Promise.all([

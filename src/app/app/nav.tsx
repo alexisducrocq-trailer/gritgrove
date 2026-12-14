@@ -9,7 +9,7 @@ const LINKS = [
   { href: "/app/plan", label: "Plan" },
   { href: "/app/progres", label: "Progrès" },
   { href: "/app/zones", label: "Mes zones" },
-  { href: "/app/coach-humain", label: "Alexis" },
+  { href: "/app/coach-humain", label: "Coach humain" },
   { href: "/app/reglages", label: "Réglages" },
 ];
 

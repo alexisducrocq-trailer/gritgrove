@@ -1,14 +1,15 @@
 import { EXTERNAL_PREFIX } from "@/lib/intervals";
 import type { ProposedWorkout } from "@/db/schema";
 import { AskButton } from "./ask";
+import { LocalDoneButton } from "./local-done";
 import { dayLabel, fmtMin, type Day, type loadTraining } from "./training";
 
 type T = Awaited<ReturnType<typeof loadTraining>>;
 
 /** Régularité et plan détaillé des deux semaines (onglet Plan, et colonne de gauche sur ordinateur). */
-export function PlanView({ today, days, regularity, showRegularity, pastWithPlan, regularityPct, proposedByDate }: {
+export function PlanView({ today, days, regularity, showRegularity, pastWithPlan, regularityPct, proposedByDate, local = false }: {
   today: string; days: Day[]; regularity: T["regularity"]; showRegularity: boolean; pastWithPlan: T["pastWithPlan"];
-  regularityPct: number | null; proposedByDate: Map<string, ProposedWorkout[]>;
+  regularityPct: number | null; proposedByDate: Map<string, ProposedWorkout[]>; local?: boolean;
 }) {
   return (
     <>
@@ -61,7 +62,7 @@ export function PlanView({ today, days, regularity, showRegularity, pastWithPlan
                             {a.name ?? a.type} <span className="text-ink/50">{fmtMin(a.moving_time)}{a.distance ? `, ${(a.distance / 1000).toFixed(1)} km` : ""}</span>
                           </p>
                         ))}
-                        {d.planned.filter((e) => !(past && e.paired_activity_id)).map((e) => (
+                        {d.planned.filter((e) => !((past || local) && e.paired_activity_id)).map((e) => (
                           <details key={e.id} className="group">
                             <summary className={`cursor-pointer list-none ${past ? "text-ink/40 line-through" : ""}`}>
                               {e.category === "WORKOUT" && (
@@ -71,6 +72,9 @@ export function PlanView({ today, days, regularity, showRegularity, pastWithPlan
                               {e.name ?? e.type} <span className="text-ink/50">{fmtMin(e.moving_time)}</span>
                             </summary>
                             {e.description && <pre className="mt-1 whitespace-pre-wrap rounded-lg bg-paper p-3 font-sans text-xs text-ink/80">{e.description}</pre>}
+                            {local && typeof e.local_id === "string" && d.date <= today && (
+                              <LocalDoneButton id={e.local_id} done={Boolean(e.paired_activity_id)} className="mr-3 mt-1 text-xs font-semibold text-bark hover:underline" />
+                            )}
                             {!past && e.category === "WORKOUT" && (
                               <AskButton label="Demander une modification au coach" className="mt-1 text-xs font-medium text-rust-dark hover:underline"
                                 text={`Je voudrais modifier la séance « ${e.name ?? e.type} » du ${dayLabel(d.date)} : `} />

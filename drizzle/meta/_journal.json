@@ -71,6 +71,20 @@
       "when": 1797272245518,
       "tag": "0009_ordre_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797272358010,
+      "tag": "0010_plan_sans_montre",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797272478479,
+      "tag": "0011_precision_sport",
+      "breakpoints": true
     }
   ]
 }

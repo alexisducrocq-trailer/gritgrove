@@ -105,8 +105,8 @@ export default async function ProgresPage({ searchParams }: PageProps<"/app/prog
 
         {!icu || failed ? (
           <div className="card">
-            <p className="text-sm text-ink/75">{failed ? "intervals.icu ne répond pas pour le moment. Tes progrès s'afficheront dès son retour." : "Relie intervals.icu pour voir tes progrès."}</p>
-            {!failed && <Link href="/connecter" className="btn-primary mt-3">Relier intervals.icu</Link>}
+            <p className="text-sm text-ink/75">{failed ? "intervals.icu ne répond pas pour le moment. Tes progrès s'afficheront dès son retour." : "Tes progrès s'appuient sur les séances que remonte ta montre. Sans montre, coche tes séances dans l'onglet Plan : le coach les prend en compte pour ajuster la suite."}</p>
+            {!failed && <Link href="/app/plan" className="btn-ghost mt-3">Voir mon plan</Link>}
           </div>
         ) : !acts.length ? (
           <div className="card flex items-center gap-3">

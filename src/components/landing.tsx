@@ -51,7 +51,7 @@ export async function Landing({ parcours }: { parcours: Parcours }) {
             </h1>
             <p className="mt-5 text-base leading-relaxed text-ink/80 md:text-lg">
               Un coach qui lit tes séances, te propose ta semaine et l&apos;envoie sur ta montre quand tu valides.
-              {paris ? " Du premier footing à la ligne d'arrivée." : " Course, trail, vélo, triathlon, natation."}
+              {paris ? " Du premier footing à la ligne d'arrivée." : " Course, trail, marche, vélo, triathlon, natation."}
             </p>
             <div className="mt-7 flex flex-col items-center gap-3 md:flex-row md:gap-4">
               <Link href={cta.href} className="btn-primary shrink-0 whitespace-nowrap px-7 py-4 text-base">{cta.label}</Link>

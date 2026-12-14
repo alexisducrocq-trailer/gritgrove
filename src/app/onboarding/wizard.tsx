@@ -43,6 +43,15 @@ function toInt(v: string) {
   return n === undefined ? undefined : Math.round(n);
 }
 
+/** Répartition de départ selon le volume déclaré (modifiable à l'étape 2). */
+function daysFor(volume: string): Record<Day, number> {
+  const z = { lun: 0, mar: 0, mer: 0, jeu: 0, ven: 0, sam: 0, dim: 0 };
+  if (volume === "plus de 6 h") return { ...z, mar: 60, mer: 60, jeu: 60, ven: 45, sam: 90, dim: 120 };
+  if (volume === "4 à 6 h") return { ...z, mar: 60, mer: 45, jeu: 60, sam: 60, dim: 90 };
+  if (volume === "2 à 4 h") return { ...z, mar: 45, jeu: 45, sam: 60, dim: 60 };
+  return { ...z, mar: 30, jeu: 30, sam: 45 };
+}
+
 export function Wizard({ initial, parcours }: { initial: Initial; parcours: "paris" | "general" }) {
   const [step, setStep] = useState(0);
   const [pending, start] = useTransition();
@@ -54,14 +63,15 @@ export function Wizard({ initial, parcours }: { initial: Initial; parcours: "par
   const [goalDate, setGoalDate] = useState(initial.goalChoice === "autre" ? initial.goalDate ?? "" : "");
   const [sport, setSport] = useState<OnboardingInput["sport"]>(initial.sport ?? "course");
   const [goalTarget, setGoalTarget] = useState(initial.goalTarget ?? "");
+  const [sportDetail, setSportDetail] = useState(initial.sportDetail ?? "");
   const [goalDistance, setGoalDistance] = useState(initial.goalChoice === "autre" && initial.goalDistanceKm ? String(initial.goalDistanceKm) : "");
   const [goalElevation, setGoalElevation] = useState(initial.goalChoice === "autre" && initial.goalElevationM != null ? String(initial.goalElevationM) : "");
   const [experience, setExperience] = useState<OnboardingInput["experience"]>(initial.experience ?? "debutant");
   const [weeklyVolume, setWeeklyVolume] = useState(initial.weeklyVolume ?? "");
 
-  const [days, setDays] = useState<Record<Day, number>>(
-    (initial.days as Record<Day, number>) ?? { lun: 0, mar: 45, mer: 60, jeu: 45, ven: 0, sam: 60, dim: 120 },
-  );
+  const [days, setDays] = useState<Record<Day, number>>((initial.days as Record<Day, number>) ?? daysFor(""));
+  // Tant que l'athlète n'a pas touché aux jours, ils suivent le volume qu'il a déclaré.
+  const [daysTouched, setDaysTouched] = useState(Boolean(initial.days));
   const [longDay, setLongDay] = useState<Day>((initial.longDay as Day) ?? "dim");
   const [notes, setNotes] = useState(initial.availabilityNotes ?? "");
 
@@ -74,7 +84,7 @@ export function Wizard({ initial, parcours }: { initial: Initial; parcours: "par
   const [consent, setConsent] = useState(false);
 
   // Brouillon local : une pause, un rechargement ou une nouvelle version du site ne fait rien perdre.
-  const snapshot = { step, firstName, goal, goalName, goalDate, goalDistance, goalElevation, sport, goalTarget, experience, weeklyVolume, days, longDay, notes, watch, homeTrainer, treadmill, hills, closedCircuit, clubSessions };
+  const snapshot = { step, firstName, goal, goalName, goalDate, goalDistance, goalElevation, sport, sportDetail, goalTarget, daysTouched, experience, weeklyVolume, days, longDay, notes, watch, homeTrainer, treadmill, hills, closedCircuit, clubSessions };
   const restored = useRef(false);
   useEffect(() => {
     if (restored.current) return;
@@ -90,6 +100,8 @@ export function Wizard({ initial, parcours }: { initial: Initial; parcours: "par
       if (d.goalDate !== undefined) setGoalDate(d.goalDate);
       if (d.sport) setSport(d.sport);
       if (d.goalTarget !== undefined) setGoalTarget(d.goalTarget);
+      if (d.sportDetail !== undefined) setSportDetail(d.sportDetail);
+      if (d.daysTouched !== undefined) setDaysTouched(d.daysTouched);
       if (d.goalDistance !== undefined) setGoalDistance(d.goalDistance);
       if (d.goalElevation !== undefined) setGoalElevation(d.goalElevation);
       if (d.experience) setExperience(d.experience);
@@ -115,6 +127,10 @@ export function Wizard({ initial, parcours }: { initial: Initial; parcours: "par
 
   const totalMin = Object.values(days).reduce((a, b) => a + b, 0);
   const isMarathon = goal === "paris" || /marathon/i.test(goalName);
+  const activeDays = DAYS.filter(([k]) => days[k] > 0);
+  // La séance longue tombe forcément un jour où l'athlète a du temps : sinon on prend le jour le plus disponible.
+  const effectiveLongDay: Day = days[longDay] > 0 || !activeDays.length ? longDay
+    : activeDays.reduce((best, [k]) => (days[k] > days[best] ? k : best), activeDays[0][0]);
   const showElevation = sport !== "course" && sport !== "natation";
 
   const canNext =
@@ -130,9 +146,10 @@ export function Wizard({ initial, parcours }: { initial: Initial; parcours: "par
       goalName: goal === "paris" ? "Marathon de Paris" : goal === "autre" ? goalName : undefined,
       goalDate: goal === "paris" ? "2027-04-04" : goal === "autre" ? goalDate : "",
       goalTarget: goalTarget || undefined,
+      sportDetail: sport === "autre" ? sportDetail || undefined : undefined,
       goalDistanceKm: goal === "paris" ? 42.195 : goal === "autre" ? toNumber(goalDistance) : undefined,
       goalElevationM: goal === "autre" && showElevation ? toInt(goalElevation) : undefined,
-      experience, weeklyVolume, days, longDay,
+      experience, weeklyVolume, days, longDay: effectiveLongDay,
       availabilityNotes: notes || undefined,
       watch, homeTrainer, treadmill, hills, closedCircuit,
       clubSessions: clubSessions || undefined,
@@ -192,11 +209,13 @@ export function Wizard({ initial, parcours }: { initial: Initial; parcours: "par
                 <select id="sport" className="input" value={sport} onChange={(e) => setSport(e.target.value as OnboardingInput["sport"])}>
                   <option value="course">Course sur route</option>
                   <option value="trail">Trail</option>
+                  <option value="marche">Marche, marche nordique</option>
                   <option value="velo">Vélo</option>
                   <option value="triathlon">Triathlon</option>
                   <option value="natation">Natation</option>
                   <option value="autre">Autre</option>
                 </select>
+                {sport === "autre" && <input aria-label="Lequel ?" className="input mt-2" value={sportDetail} onChange={(e) => setSportDetail(e.target.value)} placeholder="Lequel ? Ex. ski de fond, aviron" />}
               </div>
               <div>
                 <label className="label" htmlFor="goalDistance">Distance en km <span className="font-normal text-ink/50">(facultatif)</span></label>
@@ -216,11 +235,13 @@ export function Wizard({ initial, parcours }: { initial: Initial; parcours: "par
               <select id="sport2" className="input" value={sport} onChange={(e) => setSport(e.target.value as OnboardingInput["sport"])}>
                 <option value="course">Course sur route</option>
                 <option value="trail">Trail</option>
+                <option value="marche">Marche, marche nordique</option>
                 <option value="velo">Vélo</option>
                 <option value="triathlon">Triathlon</option>
                 <option value="natation">Natation</option>
                 <option value="autre">Autre</option>
               </select>
+              {sport === "autre" && <input aria-label="Lequel ?" className="input mt-2" value={sportDetail} onChange={(e) => setSportDetail(e.target.value)} placeholder="Lequel ? Ex. ski de fond, aviron" />}
             </div>
           )}
 
@@ -246,8 +267,9 @@ export function Wizard({ initial, parcours }: { initial: Initial; parcours: "par
               </select>
             </div>
             <div>
-              <label className="label" htmlFor="target">Ton chrono ou ta visée <span className="font-normal text-ink/50">(facultatif)</span></label>
-              <input id="target" className="input" value={goalTarget} onChange={(e) => setGoalTarget(e.target.value)} placeholder={isMarathon ? "Ex. finir, moins de 4 h" : "Ex. finir, top 100"} />
+              <label className="label" htmlFor="target">{goal === "aucune" ? "Ton objectif" : "Ton chrono ou ta visée"} <span className="font-normal text-ink/50">(facultatif)</span></label>
+              <input id="target" className="input" value={goalTarget} onChange={(e) => setGoalTarget(e.target.value)}
+                placeholder={goal === "aucune" ? "Ex. bouger trois fois par semaine sans douleur" : isMarathon ? "Ex. finir, moins de 4 h" : "Ex. finir, top 100"} />
             </div>
           </div>
           <div>
@@ -260,24 +282,27 @@ export function Wizard({ initial, parcours }: { initial: Initial; parcours: "par
       {step === 1 && (
         <section className="space-y-5">
           <h1 className="font-display text-3xl font-bold text-bark">Combien de temps as-tu chaque jour ?</h1>
-          <p className="text-ink/75">Indique le temps que tu peux vraiment y consacrer, trajet compris. Le coach ne dépassera pas.</p>
+          <p className="text-ink/75">Indique le temps que tu peux vraiment y consacrer, trajet compris. Le coach ne dépassera pas.{!daysTouched && " On a prérempli d'après le volume que tu as indiqué : ajuste librement."}</p>
           <div className="space-y-2">
             {DAYS.map(([key, label]) => (
               <div key={key} className="flex items-center justify-between gap-3 rounded-xl border border-bark/15 bg-white px-4 py-2">
                 <span className="font-medium">{label}</span>
                 <select aria-label={`Temps disponible le ${label}`} className="rounded-lg border border-bark/20 px-3 py-2"
-                  value={days[key]} onChange={(e) => setDays({ ...days, [key]: Number(e.target.value) })}>
-                  {MINUTES.map((m) => <option key={m} value={m}>{m === 0 ? "Repos" : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? String(m % 60).padStart(2, "0") : ""}`}</option>)}
+                  value={days[key]} onChange={(e) => { setDaysTouched(true); setDays({ ...days, [key]: Number(e.target.value) }); }}>
+                  {MINUTES.map((m) => <option key={m} value={m}>{m === 0 ? "Repos" : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, "0")}` : ""}`}</option>)}
                 </select>
               </div>
             ))}
           </div>
-          <p className="text-sm text-ink/60">Total : {Math.floor(totalMin / 60)} h{totalMin % 60 ? String(totalMin % 60).padStart(2, "0") : ""} par semaine.</p>
+          <p className="text-sm text-ink/60">Total : {Math.floor(totalMin / 60)} h{totalMin % 60 ? ` ${String(totalMin % 60).padStart(2, "0")}` : ""} par semaine.</p>
           <div>
-            <label className="label" htmlFor="longDay">Jour préféré pour la sortie longue</label>
-            <select id="longDay" className="input" value={longDay} onChange={(e) => setLongDay(e.target.value as Day)}>
-              {DAYS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            <label className="label" htmlFor="longDay">Jour préféré pour la séance la plus longue</label>
+            <select id="longDay" className="input" value={effectiveLongDay} onChange={(e) => setLongDay(e.target.value as Day)} disabled={!activeDays.length}>
+              {activeDays.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
+            {days[longDay] === 0 && activeDays.length > 0 && (
+              <p className="mt-1 text-xs text-ink/60">Le {DAYS.find(([k]) => k === longDay)?.[1].toLowerCase()} est un jour de repos : on a choisi le {DAYS.find(([k]) => k === effectiveLongDay)?.[1].toLowerCase()}, change-le si tu préfères.</p>
+            )}
           </div>
           <div>
             <label className="label" htmlFor="notes">Horaires ou contraintes à connaître <span className="font-normal text-ink/50">(facultatif)</span></label>
@@ -336,7 +361,7 @@ export function Wizard({ initial, parcours }: { initial: Initial; parcours: "par
       <div className="mt-8 flex items-center justify-between gap-3">
         {step > 0 ? <button type="button" className="btn-ghost" onClick={() => setStep(step - 1)}>Retour</button> : <span />}
         {step < 2 ? (
-          <button type="button" className="btn-primary" disabled={!canNext} onClick={() => setStep(step + 1)}>Continuer</button>
+          <button type="button" className="btn-primary" disabled={!canNext} onClick={() => { if (step === 0 && !daysTouched) setDays(daysFor(weeklyVolume)); setStep(step + 1); }}>Continuer</button>
         ) : (
           <button type="button" className="btn-primary" disabled={!canNext || pending} onClick={submit}>
             {pending ? "Enregistrement..." : "C'est parti"}

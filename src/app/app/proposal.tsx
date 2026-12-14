@@ -14,13 +14,15 @@ function fmtMin(m: number) {
   return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : `${m} min`;
 }
 
-export function ProposalCard({ summary, workouts, removals, connected, watch = "montre", oauthReady = true }: {
+export function ProposalCard({ summary, workouts, removals, connected, watch = "montre", oauthReady = true, local = false }: {
   summary: string;
   workouts: ProposedWorkout[];
   removals: { event_id: number; label: string }[];
   connected: boolean;
   watch?: "montre" | "telephone" | "aucun";
   oauthReady?: boolean;
+  /** Pas de compte intervals.icu : on peut valider en gardant les séances dans GritGrove. */
+  local?: boolean;
 }) {
   const [pending, start] = useTransition();
   const askCoach = useAskCoach();
@@ -31,7 +33,9 @@ export function ProposalCard({ summary, workouts, removals, connected, watch = "
     setMessage(null);
     start(async () => {
       const r = await acceptProposal();
-      setMessage(r.ok
+      setMessage(r.ok && r.local
+        ? { ok: true, text: `C'est validé : ${r.written} séance${r.written > 1 ? "s" : ""} dans ton plan. Coche-les quand tu les as faites, je m'adapte à ce que tu fais vraiment.` }
+        : r.ok
         ? { ok: true, text: `C'est envoyé : ${r.written} séance${r.written > 1 ? "s" : ""} dans ton calendrier. Elles arrivent sur ta montre à la prochaine synchronisation.` }
         : { ok: false, text: r.message });
     });
@@ -86,12 +90,23 @@ export function ProposalCard({ summary, workouts, removals, connected, watch = "
             <button type="button" className="btn-primary" disabled={pending} onClick={accept}>
               {pending ? "Envoi..." : "Valider et envoyer sur ma montre"}
             </button>
+          ) : local && watch !== "montre" ? (
+            <button type="button" className="btn-primary" disabled={pending} onClick={accept}>
+              {pending ? "Validation..." : "Valider ma semaine"}
+            </button>
           ) : (
             <ConnectDialog label={pending ? "Envoi..." : "Relier ma montre et valider"} watch={watch} oauthReady={oauthReady} onConnected={accept} />
           )}
           <button type="button" className="btn-ghost" onClick={() => askCoach("J'aimerais ajuster ta proposition : ")}>Demander un ajustement</button>
         </div>
-        {!connected && <p className="text-xs text-ink/60">Pour que ces séances arrivent sur ta montre, on relie maintenant ton compte intervals.icu, sans quitter GritGrove.</p>}
+        {!connected && local && watch === "montre" && (
+          <p className="text-xs text-ink/60">Pour que ces séances arrivent sur ta montre, on relie ton compte intervals.icu sans quitter GritGrove.{" "}
+            <button type="button" disabled={pending} onClick={accept} className="font-semibold text-rust-dark underline">Ou valider sans montre pour l&apos;instant</button>
+          </p>
+        )}
+        {!connected && local && watch !== "montre" && (
+          <p className="text-xs text-ink/60">Tes séances restent dans GritGrove : tu les coches quand elles sont faites. Une montre plus tard ? Tu pourras la relier depuis les réglages.</p>
+        )}
         <button type="button" disabled={pending} onClick={() => start(() => discardProposal())} className="text-xs text-ink/50 hover:underline">
           Ignorer cette proposition
         </button>

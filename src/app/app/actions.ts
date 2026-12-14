@@ -6,6 +6,7 @@ import { touchActivity } from "@/lib/activity";
 import { acceptDraft, discardDraft, dropWorkoutFromDraft, type AcceptResult } from "@/lib/coach/proposals";
 import { IntervalsAuthError } from "@/lib/intervals";
 import { DISAPPOINTMENT, SURVEY_SNOOZE_DAYS } from "@/lib/survey";
+import { setLocalDone } from "@/lib/local-plan";
 
 export async function acceptProposal(): Promise<AcceptResult> {
   const user = await requireUser();
@@ -36,7 +37,7 @@ export async function discardProposal() {
 export async function saveSessionFeedback(activityId: string, activityDate: string, rpe: number | null, feel: number | null) {
   const user = await requireUser();
   const ok = (n: number | null, max: number) => n == null || (Number.isInteger(n) && n >= 1 && n <= max);
-  if (!/^[\w-]{1,40}$/.test(activityId) || !/^\d{4}-\d{2}-\d{2}$/.test(activityDate) || !ok(rpe, 10) || !ok(feel, 5)) return;
+  if (!/^[\w-]{1,50}$/.test(activityId) || !/^\d{4}-\d{2}-\d{2}$/.test(activityDate) || !ok(rpe, 10) || !ok(feel, 5)) return;
   const skipped = rpe == null && feel == null;
   const values = { userId: user.id, activityId, activityDate, rpe, feel, skipped };
   await db.insert(schema.sessionFeedback).values(values)
@@ -68,4 +69,14 @@ export async function saveSurvey(formData: FormData) {
       .onConflictDoUpdate({ target: schema.surveyResponses.userId, set: values });
   }
   revalidatePath("/app");
+}
+
+/** Séance gardée dans GritGrove (sans montre) : l'athlète la coche quand elle est faite. */
+export async function markLocalWorkout(id: string, done: boolean) {
+  const user = await requireUser();
+  if (!/^[0-9a-f-]{36}$/.test(id)) return;
+  await setLocalDone(user.id, id, done);
+  await touchActivity(user.id);
+  revalidatePath("/app");
+  revalidatePath("/app/plan");
 }

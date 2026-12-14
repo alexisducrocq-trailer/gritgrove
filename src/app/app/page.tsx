@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { ConnectDialog } from "@/components/connect-dialog";
+import { LocalDoneButton } from "./local-done";
 import { EXTERNAL_PREFIX, oauthReady } from "@/lib/intervals";
 import { getHistory } from "@/lib/coach/engine";
 import { AppHeader } from "./nav";
@@ -52,7 +53,7 @@ export default async function AppPage() {
   const [profile] = await db.select().from(schema.profiles).where(eq(schema.profiles.userId, user.id));
   if (!profile?.onboardedAt) redirect("/onboarding");
 
-  const { today, icu, conn, events, acts, icuError, days, latest, regularity, showRegularity, pastWithPlan, regularityPct } = await loadTraining(user.id);
+  const { today, icu, conn, local, hasPlan, events, acts, icuError, days, latest, regularity, showRegularity, pastWithPlan, regularityPct } = await loadTraining(user.id);
 
   // Ressenti : la séance la plus récente des 3 derniers jours sans réponse
   const recentActs = acts.filter((a) => a.start_date_local.slice(0, 10) >= addDays(today, -3)).sort((a, b) => b.start_date_local.localeCompare(a.start_date_local));
@@ -134,10 +135,10 @@ export default async function AppPage() {
             </div>
           )}
 
-          <Link href="/app/coach" className="flex items-end gap-2.5">
+          <Link href="/app/coach" className="flex items-end gap-2.5 lg:hidden">
             <span className={celebrate ? "hop inline-flex" : "inline-flex"}><CoachAvatar size={52} /></span>
             <span className="rounded-[18px] rounded-bl-[4px] border border-line bg-white px-3.5 py-3 text-sm leading-snug">
-              {celebrate ? `Bravo, c'est validé : ${justAccepted} séance${justAccepted! > 1 ? "s" : ""} en route vers ta montre.` : bubble}
+              {celebrate ? `Bravo, c'est validé : ${justAccepted} séance${justAccepted! > 1 ? "s" : ""} ${local ? "dans ton plan" : "en route vers ta montre"}.` : bubble}
             </span>
           </Link>
           <Link href="/app/coach" className="flex h-12 items-center justify-between rounded-full border border-line bg-white pr-1.5 pl-4 text-sm text-muted lg:hidden">
@@ -148,7 +149,7 @@ export default async function AppPage() {
           </Link>
 
           {!conn ? (
-            !draft && (
+            !draft && profile.equipment?.watch === "montre" && (
               <div className="card">
                 <p className="font-semibold">Ta montre n&apos;est pas encore reliée</p>
                 <p className="mt-1 text-sm text-ink/75">Pas d&apos;urgence : demande d&apos;abord ta première semaine au coach. On reliera ta montre au moment d&apos;y envoyer tes séances, sans quitter GritGrove.</p>
@@ -165,7 +166,7 @@ export default async function AppPage() {
             <p className="card text-sm text-ink/70">intervals.icu ne répond pas pour le moment. Ton carnet s&apos;affichera dès son retour.</p>
           ) : null}
 
-          {icu && !icuError && (
+          {hasPlan && (
             <div className="space-y-3.5 rounded-[22px] bg-night p-5 text-white">
               <div className="flex items-center justify-between">
                 <span className="rounded-full bg-peach px-2.5 py-1 text-[11px] font-bold tracking-[0.06em] text-night">AUJOURD&apos;HUI</span>
@@ -178,6 +179,9 @@ export default async function AppPage() {
                     <p key={a.id} className="text-sm text-white/80">{a.name ?? a.type}, {fmtMin(a.moving_time)}{a.distance ? `, ${(a.distance / 1000).toFixed(1)} km` : ""}</p>
                   ))}
                   <p className="text-sm text-white/65">Bien joué. Dis-moi plus bas comment tu l&apos;as ressentie.</p>
+                  {local && todayPlanned.map((e) => typeof e.local_id === "string" && (
+                    <LocalDoneButton key={e.id} id={e.local_id} done className="text-xs text-white/55 underline" />
+                  ))}
                 </>
               ) : todayPlanned.length > 0 ? (
                 todayPlanned.map((e) => (
@@ -193,6 +197,7 @@ export default async function AppPage() {
                         <pre className="mt-3 whitespace-pre-wrap rounded-xl bg-white/10 p-3 font-sans text-xs leading-relaxed text-white/85">{e.description}</pre>
                       </details>
                     )}
+                    {local && typeof e.local_id === "string" && <LocalDoneButton id={e.local_id} />}
                     {e.category === "WORKOUT" && (
                       <AskButton label="Changer cette séance avec le coach" className="w-full rounded-full border border-white/25 py-3 text-sm font-semibold text-white hover:bg-white/10"
                         text={`Je voudrais modifier la séance « ${e.name ?? e.type} » d'aujourd'hui : `} />
@@ -232,12 +237,12 @@ export default async function AppPage() {
           {showSurvey && <SurveyCard />}
           {draft && (
             <div id="proposition" className="scroll-mt-20">
-              <ProposalCard summary={draft.summary} workouts={draft.workouts} removals={draft.removals} connected={Boolean(icu) && !icuError}
+              <ProposalCard summary={draft.summary} workouts={draft.workouts} removals={draft.removals} connected={Boolean(icu) && !icuError} local={!conn}
                 watch={profile.equipment?.watch ?? "montre"} oauthReady={oauthReady()} />
             </div>
           )}
 
-          {icu && !icuError && (
+          {hasPlan && (
             <div className="card">
               <h2 className="title-cd text-2xl">Ta semaine</h2>
               <ul className="mt-3 grid grid-cols-7 gap-1 text-center">
@@ -259,8 +264,11 @@ export default async function AppPage() {
                 })}
               </ul>
               <p className="mt-3 text-sm text-muted">
-                {weekPlanned ? `${weekPlanned} séance${weekPlanned > 1 ? "s" : ""} prévue${weekPlanned > 1 ? "s" : ""} cette semaine, ${weekDone ? `${weekDone} faite${weekDone > 1 ? "s" : ""}` : "aucune faite pour l'instant"}.` : weekDone ? `${weekDone} séance${weekDone > 1 ? "s" : ""} faite${weekDone > 1 ? "s" : ""} cette semaine.` : "Rien de prévu cette semaine. Demande au coach de te proposer tes séances."}
+                {weekPlanned ? `${weekPlanned} séance${weekPlanned > 1 ? "s" : ""} prévue${weekPlanned > 1 ? "s" : ""} cette semaine, ${weekDone ? `${weekDone} faite${weekDone > 1 ? "s" : ""}` : "aucune faite pour l'instant"}.` : weekDone ? `${weekDone} séance${weekDone > 1 ? "s" : ""} faite${weekDone > 1 ? "s" : ""} cette semaine.` : "Ta semaine apparaîtra ici dès que tu auras validé la proposition du coach."}
               </p>
+              {!weekPlanned && !weekDone && !draft && (
+                <AskButton label="Propose-moi ma semaine à venir" text="Propose-moi ma semaine à venir." className="btn-primary mt-3" />
+              )}
             </div>
           )}
 
@@ -311,13 +319,19 @@ export default async function AppPage() {
             hasPlan={events.some((e) => e.external_id?.startsWith(EXTERNAL_PREFIX))}
             hasDraft={Boolean(draft)}
             beginner={profile.experience === "debutant"}
+            noWatch={profile.equipment?.watch !== undefined && profile.equipment.watch !== "montre"}
           />
         </section>
 
+        {/* Rien de prévu ni proposé : pas de liste de « Repos », le coach est juste à côté. */}
+        {!(days.some((d) => d.planned.length || d.done.length) || proposedByDate.size > 0) ? (
+          null
+        ) : (
         <section id="plan" className="hidden space-y-5 lg:col-start-1 lg:row-start-2 lg:block">
           <PlanView today={today} days={days} regularity={regularity} showRegularity={showRegularity} pastWithPlan={pastWithPlan}
-            regularityPct={regularityPct} proposedByDate={proposedByDate} />
+            regularityPct={regularityPct} proposedByDate={proposedByDate}  local={local} />
         </section>
+        )}
       </main>
     </div>
   );

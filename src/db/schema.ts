@@ -49,6 +49,7 @@ export const profiles = pgTable("profiles", {
   firstName: text("first_name"),
   source: text("source"), // parcours d'arrivée : "paris" | "general"
   sport: text("sport").notNull().default("course"),
+  sportDetail: text("sport_detail"),  // précision quand le sport est « autre »
   goalName: text("goal_name"),
   goalDate: date("goal_date"),
   goalTarget: text("goal_target"),
@@ -186,3 +187,18 @@ export const zoneTests = pgTable("zone_tests", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("zone_tests_user_idx").on(t.userId, t.sport, t.status)]);
+
+/** Séances validées sans intervals.icu (pas de montre ou montre pas encore reliée) : le plan vit dans GritGrove. */
+export const localWorkouts = pgTable("local_workouts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  externalId: text("external_id").notNull(),
+  date: text("date").notNull(),             // YYYY-MM-DD
+  sport: text("sport").notNull(),           // type intervals.icu (Run, Walk...)
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  durationMinutes: integer("duration_minutes").notNull(),
+  doneAt: timestamp("done_at", { withTimezone: true }),
+  doneMinutes: integer("done_minutes"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("local_workouts_user_ext").on(t.userId, t.externalId), index("local_workouts_user_date").on(t.userId, t.date)]);
