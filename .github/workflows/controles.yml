@@ -1,0 +1,81 @@
+# Contrôles automatiques lancés sur chaque pull request et sur chaque mise à jour de main.
+# Ils apparaissent dans l'onglet « Checks » de GitHub. Une fois rendus obligatoires
+# (Settings > Branches), une PR ne peut être fusionnée que si tout est vert.
+name: Contrôles
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: controles-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  code:
+    name: Types, style, tests et construction
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: gritgrove_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/gritgrove_test
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Installation des dépendances
+        run: npm ci
+      - name: Vérification des types
+        run: npm run typecheck
+      - name: Vérification du style (lint)
+        run: npm run lint
+      - name: Migrations sur une base vide
+        run: npm run db:migrate
+      - name: Schéma et migrations alignés
+        run: |
+          npx drizzle-kit generate --name verification-ci
+          if [ -n "$(git status --porcelain drizzle)" ]; then
+            echo "::error::Le schéma (src/db/schema.ts) a changé sans migration. Lance : npm run db:generate -- --name <nom>, puis commite le dossier drizzle/."
+            git status --porcelain drizzle
+            exit 1
+          fi
+      - name: Tests
+        run: npm test
+      - name: Construction de l'app
+        run: npm run build
+      - name: Parcours clés sur l'app démarrée
+        run: |
+          PORT=3000 npm start > serveur.log 2>&1 &
+          node tests/parcours.mjs http://localhost:3000 || { echo "Journal du serveur :"; cat serveur.log; exit 1; }
+
+  securite:
+    name: Sécurité des dépendances
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Failles connues dans les dépendances de l'app en ligne
+        # Bloque sur une faille grave ou critique. Les failles modérées restent visibles dans le journal.
+        run: npm audit --omit=dev --audit-level=high
