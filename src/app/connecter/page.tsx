@@ -28,9 +28,15 @@ export default async function ConnecterPage({ searchParams }: PageProps<"/connec
       <main className="mx-auto w-full max-w-xl space-y-6 px-4 pb-16">
         <div>
           <h1 className="font-display text-3xl font-bold text-bark">Relie tes séances</h1>
-          <p className="mt-2 text-ink/75">
-            GritGrove lit tes entraînements sur intervals.icu, un service gratuit qui rassemble les données de ta montre ou de Strava.
-            C&apos;est aussi par là que tes séances partent vers ta montre.
+          <p className="mt-2 text-ink/75">Dernière étape, compte environ 5 minutes. Tu ne la fais qu&apos;une fois.</p>
+        </div>
+
+        <div className="card bg-cream text-sm text-ink/85">
+          <p className="font-semibold text-bark">Pourquoi un compte intervals.icu ?</p>
+          <p className="mt-1">
+            C&apos;est normal et nécessaire. intervals.icu est un service gratuit, utilisé par de nombreux coachs et sportifs, qui fait le lien avec
+            ta montre ou Strava. Il fait deux choses pour toi : il récupère tes séances réalisées pour que le coach les analyse, et il envoie sur ta
+            montre les séances que tu valides. GritGrove ne se branche pas directement sur Garmin ou Strava, il passe par lui.
           </p>
         </div>
 
@@ -44,7 +50,7 @@ export default async function ConnecterPage({ searchParams }: PageProps<"/connec
             <h2 className="font-semibold text-bark">1. Crée ton compte intervals.icu</h2>
             <p className="mt-1 text-sm text-ink/75">
               Si tu n&apos;en as pas encore, inscris-toi sur <a href="https://intervals.icu" target="_blank" rel="noopener" className="underline">intervals.icu</a>.
-              C&apos;est gratuit et ça prend une minute. Reviens ensuite sur cette page.
+              C&apos;est gratuit, un email et un mot de passe suffisent. Garde cette page ouverte et reviens-y ensuite.
             </p>
           </li>
           <li className="card">
@@ -68,8 +74,13 @@ export default async function ConnecterPage({ searchParams }: PageProps<"/connec
             {oauthReady ? (
               <>
                 <p className="mt-1 text-sm text-ink/75">
-                  Tu seras redirigé vers intervals.icu pour accepter. GritGrove pourra lire tes activités et ta forme, et écrire des séances dans
-                  ton calendrier. Tu pourras retirer cet accès à tout moment.
+                  En cliquant ci-dessous, tu arrives sur intervals.icu, qui te demande si tu autorises GritGrove. Laisse toutes les autorisations
+                  proposées, et vérifie bien que le calendrier est en lecture et écriture (modification) : sans ça, le coach ne pourra pas
+                  envoyer ni ajuster tes séances. Accepte, et tu reviens ici automatiquement.
+                </p>
+                <p className="mt-2 text-sm text-ink/75">
+                  GritGrove lit tes activités et ta forme, et n&apos;écrit dans ton calendrier que les séances que tu as validées. Tu peux retirer cet
+                  accès à tout moment.
                 </p>
                 <a href="/api/intervals/authorize" className="btn-primary mt-4 w-full">Connecter intervals.icu</a>
               </>

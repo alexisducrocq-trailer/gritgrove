@@ -141,6 +141,9 @@ export function Wizard({ initial, parcours }: { initial: Initial; parcours: "par
 
   return (
     <div>
+      <p className="mb-2 text-sm text-ink/60">
+        Étape {step + 1} sur 3{step === 0 ? " : trois questions, environ 3 minutes. Ensuite, 5 minutes pour relier ta montre." : ""}
+      </p>
       <div className="mb-8 flex gap-2" aria-label={`Étape ${step + 1} sur 3`}>
         {[0, 1, 2].map((i) => (
           <div key={i} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-rust" : "bg-bark/10"}`} />
