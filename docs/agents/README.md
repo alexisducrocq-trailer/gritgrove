@@ -29,6 +29,6 @@ Effort estimé : petit, moyen ou gros. Priorité : haute, moyenne ou basse.
 ## Technique
 
 - Outils : `scripts/agents/outils.mjs` (`ouvrirSessionDemo`, `capture`, `envoyerSuggestion`, `supprimerCompteDemo`) et `scripts/agents/deposer-suggestion.mjs`.
-- Routes : `POST/DELETE /api/agents/demo`, `POST /api/agents/suggestions`, protégées par l'en-tête `x-agents-token` (variable `AGENTS_TOKEN` sur Clever Cloud, secret réseau de l'environnement cloud pour gritgrove.fr).
+- Routes : `POST/DELETE /api/agents/demo`, `POST/GET/PATCH /api/agents/suggestions` (GET `?complet=1` pour le texte entier, PATCH `{ id, status, note }` pour passer une suggestion d'agent en « fait »), protégées par l'en-tête `x-agents-token` (variable `AGENTS_TOKEN` sur Clever Cloud, secret réseau de l'environnement cloud pour gritgrove.fr).
 - Le compte de démo est limité à `DEMO_MESSAGE_LIMIT` messages au coach (8 par défaut) et ne reçoit aucun email de rappel.
 - 15 suggestions d'agents par 24 h au maximum.
