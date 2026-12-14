@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
-import { EXTERNAL_PREFIX } from "@/lib/intervals";
+import { ConnectDialog } from "@/components/connect-dialog";
+import { EXTERNAL_PREFIX, oauthReady } from "@/lib/intervals";
 import { getHistory } from "@/lib/coach/engine";
 import { AppHeader } from "./nav";
 import { addDays, dayLabel, fmtMin, isRecent, isSession, loadTraining } from "./training";
@@ -107,7 +108,7 @@ export default async function AppPage() {
   const lastCoach = [...history].reverse().find((m) => m.role === "assistant")?.content;
   const bubble = lastCoach
     ? teaser(lastCoach)
-    : `Salut${profile.firstName ? ` ${profile.firstName}` : ""} ! ${icu ? "Demande-moi ta semaine à venir, je pars de ce que tu fais déjà." : "Relie intervals.icu pour que je voie tes séances."}`;
+    : `Salut${profile.firstName ? ` ${profile.firstName}` : ""} ! ${icu ? "Demande-moi ta semaine à venir, je pars de ce que tu fais déjà." : "Demande-moi ta première semaine, je pars de ce que tu m'as dit sur toi."}`;
   const celebrate = justAccepted != null && !draft;
 
   return (
@@ -146,11 +147,19 @@ export default async function AppPage() {
             </span>
           </Link>
 
-          {!conn || icuError === "expired" || conn.status === "expired" ? (
+          {!conn ? (
+            !draft && (
+              <div className="card">
+                <p className="font-semibold">Ta montre n&apos;est pas encore reliée</p>
+                <p className="mt-1 text-sm text-ink/75">Pas d&apos;urgence : demande d&apos;abord ta première semaine au coach. On reliera ta montre au moment d&apos;y envoyer tes séances, sans quitter GritGrove.</p>
+                <ConnectDialog label="La relier maintenant" className="btn-ghost mt-3" watch={profile.equipment?.watch ?? "montre"} oauthReady={oauthReady()} />
+              </div>
+            )
+          ) : icuError === "expired" || conn.status === "expired" ? (
             <div className="card border-rust/30 bg-cream">
-              <p className="font-semibold text-bark">{conn ? "Connexion intervals.icu expirée" : "intervals.icu n'est pas encore relié"}</p>
-              <p className="mt-1 text-sm text-ink/75">Sans lui, je ne vois pas tes séances et je ne peux rien envoyer sur ta montre.</p>
-              <Link href="/connecter" className="btn-primary mt-3">Relier intervals.icu</Link>
+              <p className="font-semibold text-bark">Connexion intervals.icu expirée</p>
+              <p className="mt-1 text-sm text-ink/75">Sans elle, je ne vois pas tes séances et je ne peux rien envoyer sur ta montre.</p>
+              <ConnectDialog label="Reconnecter" className="btn-primary mt-3" watch={profile.equipment?.watch ?? "montre"} oauthReady={oauthReady()} startStep={2} />
             </div>
           ) : icuError ? (
             <p className="card text-sm text-ink/70">intervals.icu ne répond pas pour le moment. Ton carnet s&apos;affichera dès son retour.</p>
@@ -222,7 +231,10 @@ export default async function AppPage() {
           )}
           {showSurvey && <SurveyCard />}
           {draft && (
-            <div id="proposition" className="scroll-mt-20"><ProposalCard summary={draft.summary} workouts={draft.workouts} removals={draft.removals} connected={Boolean(icu) && !icuError} /></div>
+            <div id="proposition" className="scroll-mt-20">
+              <ProposalCard summary={draft.summary} workouts={draft.workouts} removals={draft.removals} connected={Boolean(icu) && !icuError}
+                watch={profile.equipment?.watch ?? "montre"} oauthReady={oauthReady()} />
+            </div>
           )}
 
           {icu && !icuError && (

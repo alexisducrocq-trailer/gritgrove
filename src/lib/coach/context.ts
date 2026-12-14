@@ -117,7 +117,7 @@ export async function buildContext(profile: Profile | undefined, icu: IntervalsC
   if (profile) out.push("", "TESTS DE ZONES (GritGrove)", await zoneTestsText(profile.userId));
 
   if (!icu) {
-    out.push("", "intervals.icu n'est pas connecté : tu ne peux ni lire l'historique ni écrire de séances. Invite l'athlète à le connecter depuis l'app.");
+    out.push("", "INTERVALS.ICU PAS ENCORE RELIÉ", "Tu n'as ni historique ni calendrier. Appuie-toi sur le profil déclaré (niveau, volume hebdomadaire, disponibilités, séances régulières) et reste prudent : une première semaine plutôt en dessous du volume annoncé. Tu peux proposer la semaine normalement avec propose_plan. L'app demandera à l'athlète de relier sa montre au moment de valider : ne lui demande pas de le faire avant, dis-le seulement en une phrase quand tu proposes. Une fois relié, tu ajusteras avec ses vraies données.");
     return out.join("\n");
   }
   const [athlete, acts, well, evs] = await Promise.all([

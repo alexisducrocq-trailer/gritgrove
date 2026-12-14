@@ -2,6 +2,7 @@
 import { useState, useTransition } from "react";
 import type { ProposedWorkout } from "@/db/schema";
 import { CoachAvatar } from "@/components/avatar";
+import { ConnectDialog } from "@/components/connect-dialog";
 import { acceptProposal, discardProposal, removeProposedWorkout } from "./actions";
 import { useAskCoach } from "./ask";
 import { SPORT_LABEL } from "@/lib/sports";
@@ -13,11 +14,13 @@ function fmtMin(m: number) {
   return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : `${m} min`;
 }
 
-export function ProposalCard({ summary, workouts, removals, connected }: {
+export function ProposalCard({ summary, workouts, removals, connected, watch = "montre", oauthReady = true }: {
   summary: string;
   workouts: ProposedWorkout[];
   removals: { event_id: number; label: string }[];
   connected: boolean;
+  watch?: "montre" | "telephone" | "aucun";
+  oauthReady?: boolean;
 }) {
   const [pending, start] = useTransition();
   const askCoach = useAskCoach();
@@ -79,12 +82,16 @@ export function ProposalCard({ summary, workouts, removals, connected }: {
       <div className="space-y-3 border-t border-bark/10 px-5 py-4">
         {message && <p className={`text-sm ${message.ok ? "text-bark" : "text-rust-dark"}`}>{message.text}</p>}
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn-primary" disabled={pending || !connected} onClick={accept}>
-            {pending ? "Envoi..." : "Valider et envoyer sur ma montre"}
-          </button>
+          {connected ? (
+            <button type="button" className="btn-primary" disabled={pending} onClick={accept}>
+              {pending ? "Envoi..." : "Valider et envoyer sur ma montre"}
+            </button>
+          ) : (
+            <ConnectDialog label={pending ? "Envoi..." : "Relier ma montre et valider"} watch={watch} oauthReady={oauthReady} onConnected={accept} />
+          )}
           <button type="button" className="btn-ghost" onClick={() => askCoach("J'aimerais ajuster ta proposition : ")}>Demander un ajustement</button>
         </div>
-        {!connected && <p className="text-xs text-ink/60">Relie intervals.icu pour pouvoir valider.</p>}
+        {!connected && <p className="text-xs text-ink/60">Pour que ces séances arrivent sur ta montre, on relie maintenant ton compte intervals.icu, sans quitter GritGrove.</p>}
         <button type="button" disabled={pending} onClick={() => start(() => discardProposal())} className="text-xs text-ink/50 hover:underline">
           Ignorer cette proposition
         </button>

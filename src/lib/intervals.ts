@@ -11,6 +11,11 @@ export const EXTERNAL_PREFIX = "gritgrove-";
 
 export class IntervalsAuthError extends Error {}
 
+/** Le Client ID intervals.icu est un nombre : sinon la connexion en un clic n'est pas disponible. */
+export function oauthReady(): boolean {
+  return /^\d+$/.test(process.env.INTERVALS_CLIENT_ID ?? "");
+}
+
 export function oauthAuthorizeUrl(state: string): string {
   const p = new URLSearchParams({
     client_id: process.env.INTERVALS_CLIENT_ID ?? "",
