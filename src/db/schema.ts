@@ -1,5 +1,5 @@
 import {
-  boolean, pgTable, uuid, text, timestamp, integer, jsonb, date, index, bigint,
+  boolean, pgTable, uuid, text, timestamp, integer, jsonb, date, index, bigint, uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
@@ -124,3 +124,24 @@ export const planProposals = pgTable("plan_proposals", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   acceptedAt: timestamp("accepted_at", { withTimezone: true }),
 }, (t) => [index("plan_proposals_user_idx").on(t.userId, t.status)]);
+
+/** Ressenti noté par l'athlète après une séance réalisée (aucun appel IA). */
+export const sessionFeedback = pgTable("session_feedback", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  activityId: text("activity_id").notNull(),     // id d'activité intervals.icu
+  activityDate: text("activity_date").notNull(), // YYYY-MM-DD
+  rpe: integer("rpe"),                           // effort perçu 1 à 10, null si reporté
+  feel: integer("feel"),                         // jambes : 1 très fortes ... 5 très faibles
+  skipped: boolean("skipped").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("session_feedback_user_activity").on(t.userId, t.activityId)]);
+
+/** Retours des testeurs pendant la bêta. */
+export const betaFeedback = pgTable("beta_feedback", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  page: text("page"),
+  message: text("message").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

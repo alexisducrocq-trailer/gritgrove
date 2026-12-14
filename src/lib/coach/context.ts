@@ -1,5 +1,6 @@
 import "server-only";
-import { schema } from "@/db";
+import { and, eq, gte } from "drizzle-orm";
+import { db, schema } from "@/db";
 import type { IntervalsClient, IcuActivity, IcuWellness, IcuEvent } from "../intervals";
 import { EXTERNAL_PREFIX } from "../intervals";
 
@@ -116,7 +117,14 @@ export async function buildContext(profile: Profile | undefined, icu: IntervalsC
     out.push(`${k} : ${w.n} séances, ${fmtDuration(w.sec)}, ${w.km.toFixed(0)} km, charge ${Math.round(w.load)}`);
   }
   const recent = acts.filter((a) => a.start_date_local.slice(0, 10) >= todayParis(-14));
-  out.push("", "ACTIVITÉS DES 14 DERNIERS JOURS", ...(recent.length ? recent.map(activityLine) : ["Aucune."]));
+  const fb = profile ? await db.select().from(schema.sessionFeedback)
+    .where(and(eq(schema.sessionFeedback.userId, profile.userId), gte(schema.sessionFeedback.activityDate, todayParis(-14)), eq(schema.sessionFeedback.skipped, false))) : [];
+  const FEEL = ["", "très fortes", "fortes", "normales", "faibles", "très faibles"];
+  const fbById = new Map(fb.map((f) => [f.activityId, [f.rpe ? `ressenti effort ${f.rpe}/10` : "", f.feel ? `jambes ${FEEL[f.feel]}` : ""].filter(Boolean).join(", ")]));
+  out.push("", "ACTIVITÉS DES 14 DERNIERS JOURS", ...(recent.length ? recent.map((a) => {
+    const f = fbById.get(String(a.id));
+    return f ? `${activityLine(a)} | ${f}` : activityLine(a);
+  }) : ["Aucune."]));
   out.push("", "FORME ET SANTÉ (14 derniers jours)", ...(well.length ? well.map(wellnessLine) : ["Pas de données wellness."]));
   out.push("", "CALENDRIER DES 21 PROCHAINS JOURS", ...(evs.length ? evs.map(eventLine) : ["Rien de planifié."]));
   return out.join("\n");

@@ -10,3 +10,5 @@
 | Demande coach humain | Mise en relation | message, profil si accepté | Consentement | Vie du compte | Alexis (email), Brevo (FR) |
 | Propositions de séances | Valider les séances avant écriture dans intervals.icu | séances proposées, statut, dates | Contrat | Vie du compte | Clever Cloud (FR), Anthropic (US), intervals.icu après validation |
 | Rappel hebdomadaire | Un email le vendredi 16 h si aucune visite depuis le vendredi précédent | date de dernière activité, date du dernier rappel, préférence | Intérêt légitime (désactivable) | Vie du compte | Clever Cloud (FR), Brevo (FR) |
+| Ressenti après séance | Ajuster l'entraînement à la fatigue perçue | effort perçu 1-10, état des jambes 1-5, id d'activité | Consentement explicite (art. 9.2.a) | Vie du compte | Clever Cloud (FR), Anthropic (US) |
+| Avis bêta | Améliorer le service | message, écran concerné | Intérêt légitime | Vie du compte | Clever Cloud (FR), Alexis (email via Brevo) |

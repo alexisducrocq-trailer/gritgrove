@@ -15,6 +15,13 @@
       "when": 1797009053732,
       "tag": "0001_propositions_rappels",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797253810534,
+      "tag": "0002_ressenti_avis",
+      "breakpoints": true
     }
   ]
 }

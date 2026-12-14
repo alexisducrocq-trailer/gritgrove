@@ -17,6 +17,8 @@ export default function Page() {
         <li>Profil : prénom (facultatif), objectif et date de course, niveau, disponibilités, matériel, contraintes que vous indiquez, notes retenues par le coach.</li>
         <li>Données d&apos;entraînement et de santé lues sur intervals.icu avec votre accord : activités (durée, distance, dénivelé, charge, fréquence cardiaque, puissance), forme (fréquence cardiaque au repos, variabilité cardiaque, sommeil, ressenti), calendrier. Ces données sont lues au moment où le coach en a besoin et ne sont pas copiées dans notre base.</li>
         <li>Conversation avec le coach, propositions de séances en attente ou validées, et volume d&apos;utilisation du service.</li>
+        <li>Ressenti que vous notez après vos séances (effort de 1 à 10, état des jambes), traité comme une donnée de santé avec votre consentement.</li>
+        <li>Avis que vous envoyez pendant la bêta.</li>
         <li>Date de votre dernière visite dans l&apos;app et date du dernier email de rappel envoyé.</li>
         <li>Jeton de connexion intervals.icu et, si vous en ajoutez une, votre clé Anthropic : stockés chiffrés.</li>
       </ul>

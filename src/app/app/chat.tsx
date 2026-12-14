@@ -54,7 +54,7 @@ export function Chat({ initial, firstName, connected, hasPlan, hasDraft, beginne
   const suggestions = hasDraft
     ? ["Pourquoi cette proposition ?", "Allège un peu la semaine prochaine"]
     : !hasPlan
-      ? ["Propose-moi mes deux prochaines semaines", "Où j'en suis par rapport à mon objectif ?"]
+      ? ["Propose-moi ma semaine à venir", "Où j'en suis par rapport à mon objectif ?"]
       : ["Analyse ma dernière séance", "Fais le bilan de ma semaine", "Je ne suis pas dispo demain", "Je me sens fatigué en ce moment"];
 
   async function send(text: string) {
@@ -104,8 +104,8 @@ export function Chat({ initial, firstName, connected, hasPlan, hasDraft, beginne
               <p>
                 {connected
                   ? beginner
-                    ? "On va y aller progressivement. Demande-moi tes deux prochaines semaines : je regarde d'abord ce que tu fais déjà, puis je te propose des séances simples. Tu pourras les commenter avant de valider."
-                    : "Demande-moi tes deux prochaines semaines : je pars de ton historique réel, je te propose les séances, tu les commentes si besoin, et elles partent sur ta montre quand tu valides."
+                    ? "On va y aller progressivement. Demande-moi ta semaine à venir : je regarde d'abord ce que tu fais déjà, puis je te propose des séances simples. Tu pourras les commenter avant de valider."
+                    : "Demande-moi ta semaine à venir : je pars de ton historique réel, je te propose les séances, tu les commentes si besoin, et elles partent sur ta montre quand tu valides."
                   : "Relie intervals.icu pour que je voie tes séances et que je puisse les envoyer sur ta montre. En attendant, tu peux déjà me poser tes questions."}
               </p>
             </div>

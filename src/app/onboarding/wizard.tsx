@@ -39,7 +39,7 @@ export function Wizard({ initial }: { initial: Initial }) {
   const [error, setError] = useState<string | null>(null);
 
   const [firstName, setFirstName] = useState(initial.firstName ?? "");
-  const [goal, setGoal] = useState<Goal>(initial.goalChoice ?? "paris");
+  const [goal, setGoal] = useState<Goal | null>(initial.goalChoice ?? null);
   const [goalName, setGoalName] = useState(initial.goalChoice === "autre" ? initial.goalName ?? "" : "");
   const [goalDate, setGoalDate] = useState(initial.goalChoice === "autre" ? initial.goalDate ?? "" : "");
   const [sport, setSport] = useState<OnboardingInput["sport"]>(initial.sport ?? "course");
@@ -65,7 +65,7 @@ export function Wizard({ initial }: { initial: Initial }) {
   const isMarathon = goal === "paris" || /marathon/i.test(goalName);
 
   const canNext =
-    step === 0 ? (goal !== "autre" || (goalName.trim() && goalDate)) && weeklyVolume !== ""
+    step === 0 ? goal !== null && (goal !== "autre" || (goalName.trim() && goalDate)) && weeklyVolume !== ""
     : step === 1 ? totalMin > 0
     : consent;
 

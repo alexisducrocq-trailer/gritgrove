@@ -107,7 +107,7 @@ export default async function Home() {
             <li className="card">
               <p className="font-display text-4xl text-rust">3</p>
               <h3 className="mt-2 font-semibold">Valide tes séances</h3>
-              <p className="mt-1 text-ink/75">Le coach te propose tes deux prochaines semaines. Tu commentes, tu valides, et c&apos;est sur ta montre.</p>
+              <p className="mt-1 text-ink/75">Le coach te propose ta semaine à venir. Tu commentes, tu valides, et c&apos;est sur ta montre.</p>
             </li>
           </ol>
         </section>

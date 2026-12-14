@@ -15,7 +15,11 @@ export async function GET() {
     .from(schema.aiUsage).where(eq(schema.aiUsage.userId, user.id));
   const contacts = await db.select({ message: schema.coachContactRequests.message, createdAt: schema.coachContactRequests.createdAt })
     .from(schema.coachContactRequests).where(eq(schema.coachContactRequests.userId, user.id));
-  const body = JSON.stringify({ exportedAt: new Date(), account: { email: user.email, createdAt: user.createdAt, consentHealthAt: user.consentHealthAt }, profile, intervalsConnection: conn ?? null, messages, usage, contacts }, null, 2);
+  const sessionFeedback = await db.select({ activityId: schema.sessionFeedback.activityId, date: schema.sessionFeedback.activityDate, rpe: schema.sessionFeedback.rpe, feel: schema.sessionFeedback.feel, createdAt: schema.sessionFeedback.createdAt })
+    .from(schema.sessionFeedback).where(eq(schema.sessionFeedback.userId, user.id));
+  const betaFeedback = await db.select({ page: schema.betaFeedback.page, message: schema.betaFeedback.message, createdAt: schema.betaFeedback.createdAt })
+    .from(schema.betaFeedback).where(eq(schema.betaFeedback.userId, user.id));
+  const body = JSON.stringify({ exportedAt: new Date(), account: { email: user.email, createdAt: user.createdAt, consentHealthAt: user.consentHealthAt }, profile, intervalsConnection: conn ?? null, messages, usage, contacts, sessionFeedback, betaFeedback }, null, 2);
   return new NextResponse(body, {
     headers: { "content-type": "application/json; charset=utf-8", "content-disposition": 'attachment; filename="gritgrove-mes-donnees.json"' },
   });

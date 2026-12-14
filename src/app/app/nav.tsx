@@ -9,6 +9,7 @@ export function AppHeader() {
         <nav className="flex items-center gap-1 text-sm font-medium">
           <Link href="/app" className="whitespace-nowrap rounded-lg px-3 py-2 hover:bg-cream">Mon coach</Link>
           <Link href="/app/coach-humain" className="whitespace-nowrap rounded-lg px-3 py-2 hover:bg-cream"><span className="sm:hidden">Alexis</span><span className="hidden sm:inline">Échanger avec Alexis</span></Link>
+          <Link href="/app/avis" className="whitespace-nowrap rounded-lg px-3 py-2 hover:bg-cream"><span className="sm:hidden">Avis</span><span className="hidden sm:inline">Donner mon avis</span></Link>
           <Link href="/app/reglages" className="whitespace-nowrap rounded-lg px-3 py-2 hover:bg-cream">Réglages</Link>
         </nav>
       </div>
