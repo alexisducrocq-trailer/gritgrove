@@ -144,9 +144,11 @@ export const sessionFeedback = pgTable("session_feedback", {
 /** Retours des testeurs pendant la bêta. */
 export const betaFeedback = pgTable("beta_feedback", {
   id: uuid("id").primaryKey().defaultRandom(),
-  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }), // null pour les suggestions des agents
+  source: text("source").notNull().default("testeur"), // "testeur" | "agent_testeur" | "veille"
   page: text("page"),
   message: text("message").notNull(),
+  screenshot: text("screenshot"), // capture d'écran d'un agent (data URL JPEG), jamais de vraie donnée
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   // Suivi du ticket dans /admin
   status: text("status").notNull().default("nouveau"), // "nouveau" | "en_cours" | "fait" | "ecarte"

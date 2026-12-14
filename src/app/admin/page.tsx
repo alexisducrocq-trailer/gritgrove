@@ -9,6 +9,8 @@ import { setBlocked } from "./actions";
 import { DISAPPOINTMENT } from "@/lib/survey";
 
 export const metadata = { title: "Tableau de bord" };
+const SOURCE_LABEL: Record<string, string> = { agent_testeur: "Agent testeur", veille: "Veille" };
+
 export const dynamic = "force-dynamic";
 
 const fmtDate = (d: Date | string | null) => d ? new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" }) : "";
@@ -46,8 +48,8 @@ export default async function AdminPage() {
     valides: users.reduce((a, u) => a + u.accepted, 0),
     depense: users.reduce((a, u) => a + Number(u.spend), 0),
   };
-  const avis = await db.select({ id: schema.betaFeedback.id, page: schema.betaFeedback.page, message: schema.betaFeedback.message, at: schema.betaFeedback.createdAt, email: schema.users.email, status: schema.betaFeedback.status })
-    .from(schema.betaFeedback).innerJoin(schema.users, sql`${schema.users.id} = ${schema.betaFeedback.userId}`)
+  const avis = await db.select({ id: schema.betaFeedback.id, page: schema.betaFeedback.page, message: schema.betaFeedback.message, at: schema.betaFeedback.createdAt, email: schema.users.email, status: schema.betaFeedback.status, source: schema.betaFeedback.source })
+    .from(schema.betaFeedback).leftJoin(schema.users, sql`${schema.users.id} = ${schema.betaFeedback.userId}`)
     .where(sql`${schema.betaFeedback.status} in ('nouveau', 'en_cours')`)
     .orderBy(desc(schema.betaFeedback.createdAt)).limit(8);
   const [{ ouverts, nouveaux }] = [...await db.execute<{ ouverts: number; nouveaux: number }>(sql`
@@ -124,7 +126,7 @@ export default async function AdminPage() {
             </div>
             {avis.length ? avis.map((a) => (
               <Link key={a.id} href={`/admin/avis#avis-${a.id}`} className="block border-b border-bark/5 py-3 text-sm last:border-0 hover:bg-cream/40">
-                <p className="text-xs text-ink/55">{a.status === "nouveau" ? "Nouveau" : "En cours"}, {fmtDate(a.at)}, {a.email}{a.page ? `, ${a.page}` : ""}</p>
+                <p className="text-xs text-ink/55">{a.status === "nouveau" ? "Nouveau" : "En cours"}, {fmtDate(a.at)}, {a.email ?? SOURCE_LABEL[a.source] ?? a.source}{a.page ? `, ${a.page}` : ""}</p>
                 <p className="mt-1 line-clamp-3 whitespace-pre-wrap">{a.message}</p>
               </Link>
             )) : <p className="mt-2 text-sm text-ink/60">Rien à traiter.</p>}

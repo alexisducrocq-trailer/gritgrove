@@ -2,6 +2,7 @@ import "server-only";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { decrypt } from "../crypto";
+import { DEMO_MESSAGE_LIMIT, isDemoEmail } from "../agents";
 
 // Prix en dollars par million de tokens (tarifs publics Anthropic, déc. 2026).
 const PRICES: Record<string, { in: number; out: number; cacheRead: number; cacheWrite: number }> = {
@@ -70,7 +71,9 @@ export async function chooseKey(userId: string): Promise<KeyChoice> {
   const appKey = process.env.ANTHROPIC_API_KEY;
   if (!appKey) return { error: "no_app_key" };
   if ((await appSpendUsd(userId)) >= FREE_QUOTA_USD) return { error: "quota" };
-  if ((await messagesLast24h(userId)) >= DAILY_MESSAGE_LIMIT) return { error: "daily_limit" };
+  const [u] = await db.select({ email: schema.users.email }).from(schema.users).where(eq(schema.users.id, userId));
+  const limit = u && isDemoEmail(u.email) ? DEMO_MESSAGE_LIMIT : DAILY_MESSAGE_LIMIT;
+  if ((await messagesLast24h(userId)) >= limit) return { error: "daily_limit" };
   if ((await appSpendLast24hUsd()) >= APP_DAILY_BUDGET_USD) return { error: "busy" };
   return { apiKey: appKey, paidBy: "app" };
 }
