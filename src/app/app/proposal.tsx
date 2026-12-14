@@ -4,11 +4,7 @@ import type { ProposedWorkout } from "@/db/schema";
 import { CoachAvatar } from "@/components/avatar";
 import { acceptProposal, discardProposal, removeProposedWorkout } from "./actions";
 import { askCoach } from "./ask";
-
-const SPORT_LABEL: Record<string, string> = {
-  Run: "Course", TrailRun: "Trail", Ride: "Vélo", VirtualRide: "Home trainer", GravelRide: "Gravel", MountainBikeRide: "VTT",
-  Swim: "Natation", Walk: "Marche", Hike: "Randonnée", WeightTraining: "Renforcement", NordicSki: "Ski de fond", Rowing: "Aviron", Workout: "Séance",
-};
+import { SPORT_LABEL } from "@/lib/sports";
 
 function dayLabel(date: string) {
   return new Date(`${date}T12:00:00Z`).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
@@ -42,7 +38,7 @@ export function ProposalCard({ summary, workouts, removals, connected }: {
       <div className="flex items-start gap-3 border-b border-bark/10 px-5 py-4">
         <CoachAvatar size={40} />
         <div className="min-w-0">
-          <h2 className="font-display text-lg text-bark">Ma proposition</h2>
+          <h2 className="title-cd text-2xl">Ma proposition</h2>
           <p className="mt-1 text-sm text-ink/80">{summary}</p>
           <p className="mt-1 text-xs text-ink/50">{workouts.length} séance{workouts.length > 1 ? "s" : ""}, {fmtMin(total)} au total. Rien n&apos;est envoyé sur ta montre avant ta validation.</p>
         </div>
@@ -60,7 +56,7 @@ export function ProposalCard({ summary, workouts, removals, connected }: {
                   {w.external_id && <span className="ml-1 text-xs text-ink/40">(modifie une séance prévue)</span>}
                 </span>
               </summary>
-              <pre className="mt-2 whitespace-pre-wrap rounded-lg bg-sand p-3 font-sans text-xs text-ink/80">{w.description}</pre>
+              <pre className="mt-2 whitespace-pre-wrap rounded-lg bg-paper p-3 font-sans text-xs text-ink/80">{w.description}</pre>
               <div className="mt-2 flex gap-4">
                 <button type="button" className="text-xs font-medium text-rust-dark hover:underline"
                   onClick={() => askCoach(`À propos de la séance « ${w.name} » du ${dayLabel(w.date)} : `)}>
