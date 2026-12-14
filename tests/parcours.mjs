@@ -1,0 +1,46 @@
+// Vérifie les parcours clés sur l'app construite et démarrée (npm run build puis npm start).
+// Usage : node tests/parcours.mjs http://localhost:3000
+const base = (process.argv[2] ?? "http://localhost:3000").replace(/\/$/, "");
+
+const checks = [
+  // Pages publiques : elles doivent s'afficher.
+  { path: "/", status: 200, text: "GritGrove" },
+  { path: "/paris", status: 200 },
+  { path: "/connexion", status: 200 },
+  { path: "/confidentialite", status: 200 },
+  { path: "/cgu", status: 200 },
+  { path: "/mentions-legales", status: 200 },
+  { path: "/manifest.webmanifest", status: 200 },
+  { path: "/page-qui-n-existe-pas", status: 404 },
+  // Espaces réservés : sans connexion, retour à la page de connexion.
+  { path: "/app", status: 307, location: "/connexion" },
+  { path: "/app/coach", status: 307, location: "/connexion" },
+  { path: "/admin", status: 307, location: "/connexion" },
+  // Routes techniques : refusées sans le bon secret.
+  { path: "/api/cron/rappel-vendredi", method: "POST", status: 401 },
+  { path: "/api/cron/point-hebdo", method: "POST", status: 401 },
+  { path: "/api/agents/suggestions", status: 401 },
+  { path: "/api/export", status: [307, 401] },
+];
+
+async function waitForServer() {
+  for (let i = 0; i < 60; i++) {
+    try { await fetch(base, { redirect: "manual" }); return; } catch { await new Promise((r) => setTimeout(r, 1000)); }
+  }
+  throw new Error(`L'app ne répond pas sur ${base}`);
+}
+
+await waitForServer();
+let failed = 0;
+for (const c of checks) {
+  const res = await fetch(base + c.path, { method: c.method ?? "GET", redirect: "manual" });
+  const expected = [c.status].flat();
+  const problems = [];
+  if (!expected.includes(res.status)) problems.push(`code ${res.status} au lieu de ${expected.join(" ou ")}`);
+  if (c.location && !(res.headers.get("location") ?? "").includes(c.location)) problems.push(`redirige vers ${res.headers.get("location")} au lieu de ${c.location}`);
+  if (c.text && !(await res.text()).includes(c.text)) problems.push(`le texte « ${c.text} » est absent`);
+  console.log(`${problems.length ? "ÉCHEC" : "ok   "} ${c.method ?? "GET"} ${c.path}${problems.length ? ` : ${problems.join(", ")}` : ""}`);
+  failed += problems.length ? 1 : 0;
+}
+if (failed) { console.error(`${failed} parcours en échec`); process.exit(1); }
+console.log("Tous les parcours répondent comme prévu.");
