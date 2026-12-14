@@ -1,4 +1,6 @@
 [
   "0 14 * * 5 $ROOT/clevercloud/rappel.sh",
-  "0 15 * * 5 $ROOT/clevercloud/rappel.sh"
+  "0 15 * * 5 $ROOT/clevercloud/rappel.sh",
+  "0 6 * * 1 $ROOT/clevercloud/point-hebdo.sh",
+  "0 7 * * 1 $ROOT/clevercloud/point-hebdo.sh"
 ]

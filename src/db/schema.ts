@@ -148,6 +148,23 @@ export const betaFeedback = pgTable("beta_feedback", {
   page: text("page"),
   message: text("message").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  // Suivi du ticket dans /admin
+  status: text("status").notNull().default("nouveau"), // "nouveau" | "en_cours" | "fait" | "ecarte"
+  adminNote: text("admin_note"),                        // note interne, jamais montrée au testeur
+  reply: text("reply"),                                 // dernière réponse envoyée au testeur
+  repliedAt: timestamp("replied_at", { withTimezone: true }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("beta_feedback_status_idx").on(t.status, t.createdAt)]);
+
+/** Questionnaire court proposé après deux semaines d'usage (une ligne par compte). */
+export const surveyResponses = pgTable("survey_responses", {
+  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  disappointment: text("disappointment"), // "tres" | "un_peu" | "pas" (si GritGrove disparaissait)
+  helps: text("helps"),                   // ce qui aide le plus
+  missing: text("missing"),               // ce qui freine ou manque
+  snoozedUntil: timestamp("snoozed_until", { withTimezone: true }),
+  answeredAt: timestamp("answered_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 /** Tests de zones : programmés par le coach, puis complétés avec les seuils mesurés. */

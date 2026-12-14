@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { desc, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -5,6 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { Logo } from "@/components/brand";
 import { isAdmin } from "@/lib/admin";
 import { setBlocked } from "./actions";
+import { DISAPPOINTMENT } from "@/lib/survey";
 
 export const metadata = { title: "Tableau de bord" };
 export const dynamic = "force-dynamic";
@@ -44,9 +46,17 @@ export default async function AdminPage() {
     valides: users.reduce((a, u) => a + u.accepted, 0),
     depense: users.reduce((a, u) => a + Number(u.spend), 0),
   };
-  const avis = await db.select({ page: schema.betaFeedback.page, message: schema.betaFeedback.message, at: schema.betaFeedback.createdAt, email: schema.users.email })
+  const avis = await db.select({ id: schema.betaFeedback.id, page: schema.betaFeedback.page, message: schema.betaFeedback.message, at: schema.betaFeedback.createdAt, email: schema.users.email, status: schema.betaFeedback.status })
     .from(schema.betaFeedback).innerJoin(schema.users, sql`${schema.users.id} = ${schema.betaFeedback.userId}`)
-    .orderBy(desc(schema.betaFeedback.createdAt)).limit(30);
+    .where(sql`${schema.betaFeedback.status} in ('nouveau', 'en_cours')`)
+    .orderBy(desc(schema.betaFeedback.createdAt)).limit(8);
+  const [{ ouverts, nouveaux }] = [...await db.execute<{ ouverts: number; nouveaux: number }>(sql`
+    select count(*) filter (where status in ('nouveau', 'en_cours'))::int as ouverts, count(*) filter (where status = 'nouveau')::int as nouveaux from beta_feedback`)];
+  const sondage = await db.select({ d: schema.surveyResponses.disappointment, helps: schema.surveyResponses.helps, missing: schema.surveyResponses.missing, at: schema.surveyResponses.answeredAt, email: schema.users.email })
+    .from(schema.surveyResponses).innerJoin(schema.users, sql`${schema.users.id} = ${schema.surveyResponses.userId}`)
+    .where(sql`${schema.surveyResponses.disappointment} is not null`)
+    .orderBy(desc(schema.surveyResponses.answeredAt)).limit(50);
+  const tresDecus = sondage.filter((r) => r.d === "tres").length;
   const demandes = await db.select({ message: schema.coachContactRequests.message, at: schema.coachContactRequests.createdAt, email: schema.users.email })
     .from(schema.coachContactRequests).innerJoin(schema.users, sql`${schema.users.id} = ${schema.coachContactRequests.userId}`)
     .orderBy(desc(schema.coachContactRequests.createdAt)).limit(30);
@@ -108,13 +118,16 @@ export default async function AdminPage() {
 
         <div className="grid gap-6 lg:grid-cols-2">
           <section className="card">
-            <h2 className="font-display text-lg text-bark">Avis bêta</h2>
-            {avis.length ? avis.map((a, i) => (
-              <div key={i} className="border-b border-bark/5 py-3 text-sm last:border-0">
-                <p className="text-xs text-ink/55">{fmtDate(a.at)}, {a.email}{a.page ? `, ${a.page}` : ""}</p>
-                <p className="mt-1 whitespace-pre-wrap">{a.message}</p>
-              </div>
-            )) : <p className="mt-2 text-sm text-ink/60">Pas encore d&apos;avis.</p>}
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-display text-lg text-bark">Avis à traiter ({ouverts}{nouveaux ? `, dont ${nouveaux} nouveaux` : ""})</h2>
+              <Link href="/admin/avis" className="text-sm font-semibold text-rust-dark underline">Tous les avis</Link>
+            </div>
+            {avis.length ? avis.map((a) => (
+              <Link key={a.id} href={`/admin/avis#avis-${a.id}`} className="block border-b border-bark/5 py-3 text-sm last:border-0 hover:bg-cream/40">
+                <p className="text-xs text-ink/55">{a.status === "nouveau" ? "Nouveau" : "En cours"}, {fmtDate(a.at)}, {a.email}{a.page ? `, ${a.page}` : ""}</p>
+                <p className="mt-1 line-clamp-3 whitespace-pre-wrap">{a.message}</p>
+              </Link>
+            )) : <p className="mt-2 text-sm text-ink/60">Rien à traiter.</p>}
           </section>
           <section className="card">
             <h2 className="font-display text-lg text-bark">Demandes « Échanger avec Alexis »</h2>
@@ -126,6 +139,22 @@ export default async function AdminPage() {
             )) : <p className="mt-2 text-sm text-ink/60">Pas encore de demande.</p>}
           </section>
         </div>
+
+        <section className="card">
+          <h2 className="font-display text-lg text-bark">Questionnaire des deux semaines</h2>
+          <p className="mt-1 text-sm text-ink/70">
+            {sondage.length
+              ? <>{tresDecus} testeur{tresDecus > 1 ? "s" : ""} sur {sondage.length} serai{tresDecus > 1 ? "ent" : "t"} très déçu{tresDecus > 1 ? "s" : ""} si GritGrove disparaissait ({Math.round((100 * tresDecus) / sondage.length)} %). Repère courant : au-delà de 40 %, le produit répond à un vrai besoin.</>
+              : "Proposé dans l'app 14 jours après l'inscription. Pas encore de réponse."}
+          </p>
+          {sondage.map((r, i) => (
+            <div key={i} className="border-b border-bark/5 py-3 text-sm last:border-0">
+              <p className="text-xs text-ink/55">{fmtDate(r.at)}, {r.email}, {DISAPPOINTMENT[r.d ?? ""] ?? ""}</p>
+              {r.helps && <p className="mt-1"><span className="text-ink/55">Ce qui aide : </span>{r.helps}</p>}
+              {r.missing && <p className="mt-1"><span className="text-ink/55">Ce qui freine : </span>{r.missing}</p>}
+            </div>
+          ))}
+        </section>
       </main>
     </div>
   );
