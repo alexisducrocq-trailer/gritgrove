@@ -55,8 +55,8 @@ export async function buildWeeklyReport(now = new Date()) {
     left join profiles p on p.user_id = u.id
     left join intervals_connections c on c.user_id = u.id and c.status = 'ok'
   `);
-  const avis = [...await db.execute<{ code: string; page: string | null; message: string; status: string }>(sql`
-    select left(user_id::text, 4) as code, page, message, status from beta_feedback
+  const avis = [...await db.execute<{ code: string; source: string; page: string | null; message: string; status: string }>(sql`
+    select coalesce(left(user_id::text, 4), source) as code, source, page, message, status from beta_feedback
     where created_at > now() - interval '7 days' order by created_at`)];
   const survey = [...await db.execute<{ code: string; disappointment: string | null; helps: string | null; missing: string | null }>(sql`
     select left(user_id::text, 4) as code, disappointment, helps, missing from survey_responses
@@ -90,8 +90,8 @@ export async function buildWeeklyReport(now = new Date()) {
       `Connexions intervals.icu expirées : ${counts.connexions_expirees}`,
       `Comptes bloqués : ${counts.bloques}`,
     ]],
-    [`Avis reçus cette semaine (${avis.length}, ${counts.avis_ouverts} à traiter au total)`,
-      avis.length ? avis.map((a) => `[testeur ${a.code}] ${a.page ?? "Général"} (${a.status}) : ${a.message.replace(/\s+/g, " ").slice(0, 600)}`) : ["Aucun."]],
+    [`Avis et suggestions des agents reçus cette semaine (${avis.length}, ${counts.avis_ouverts} à traiter au total)`,
+      avis.length ? avis.map((a) => `[${a.source === "agent_testeur" ? "agent testeur" : a.source === "veille" ? "veille" : `testeur ${a.code}`}] ${a.page ?? "Général"} (${a.status}) : ${a.message.replace(/\s+/g, " ").slice(0, 600)}`) : ["Aucun."]],
     [`Questionnaire des deux semaines (${survey.length} réponses cette semaine ; ${pmf.tres} « très déçu » sur ${pmf.total} au total)`,
       survey.length ? survey.map((s) => `[testeur ${s.code}] ${DISAPPOINTMENT[s.disappointment ?? ""] ?? "?"}. Aide : ${(s.helps ?? "rien d'écrit").slice(0, 400)}. Freine : ${(s.missing ?? "rien d'écrit").slice(0, 400)}`) : ["Aucune."]],
   ];

@@ -46,18 +46,22 @@ export async function consumeLoginToken(token: string): Promise<string | null> {
 
   let [user] = await db.select().from(schema.users).where(eq(schema.users.email, row.email));
   if (!user) [user] = await db.insert(schema.users).values({ email: row.email }).returning();
+  await openSession(user.id);
+  return user.id;
+}
 
+/** Ouvre une session pour ce compte et pose le cookie. */
+export async function openSession(userId: string): Promise<void> {
   const sessionToken = randomToken();
   await db.insert(schema.sessions).values({
     idHash: sha256(sessionToken),
-    userId: user.id,
+    userId,
     expiresAt: new Date(Date.now() + SESSION_DAYS * 86400_000),
   });
   const jar = await cookies();
   jar.set(SESSION_COOKIE, sessionToken, {
     httpOnly: true, secure: IS_PROD, sameSite: "lax", path: "/", maxAge: SESSION_DAYS * 86400,
   });
-  return user.id;
 }
 
 export type CurrentUser = typeof schema.users.$inferSelect;
