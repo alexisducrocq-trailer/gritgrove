@@ -19,7 +19,8 @@ export default function Page() {
         <li>Conversation avec le coach, propositions de séances en attente ou validées, et volume d&apos;utilisation du service.</li>
         <li>Ressenti que vous notez après vos séances (effort de 1 à 10, état des jambes), traité comme une donnée de santé avec votre consentement.</li>
         <li>Tests de zones : date prévue, puis seuils retenus (fréquence cardiaque seuil et maximale, allure seuil, puissance seuil), traités comme des données de santé avec votre consentement. Ils servent à éditer votre document « Mes zones ».</li>
-        <li>Avis que vous envoyez pendant la bêta.</li>
+        <li>Avis que vous envoyez pendant la bêta, leur suivi (statut, note interne) et la réponse qui vous est envoyée par email.</li>
+        <li>Réponses au questionnaire proposé après deux semaines d&apos;utilisation (trois questions sur votre expérience), ou votre choix de ne pas y répondre.</li>
         <li>Date de votre dernière visite dans l&apos;app et date du dernier email de rappel envoyé.</li>
         <li>Jeton de connexion intervals.icu et, si vous en ajoutez une, votre clé Anthropic : stockés chiffrés.</li>
       </ul>
@@ -31,6 +32,10 @@ export default function Page() {
         <li>Vous envoyer les liens de connexion et répondre à vos demandes (exécution du contrat).</li>
         <li>Vous envoyer au plus un email de rappel par semaine, le vendredi, si vous n&apos;êtes pas venu dans l&apos;app depuis le vendredi précédent (intérêt légitime à vous accompagner dans votre préparation). Vous pouvez désactiver ces rappels dans les réglages.</li>
       </ul>
+      <p>
+        Améliorer le service à partir de vos avis et de vos réponses au questionnaire (intérêt légitime). Un bilan hebdomadaire de l&apos;usage, fait uniquement de
+        compteurs et des avis reçus, sans adresse email, sans conversation ni donnée de santé, est adressé chaque lundi à l&apos;éditeur.
+      </p>
       <p>Vos données ne sont jamais vendues ni utilisées à des fins publicitaires.</p>
 
       <h2>Sous-traitants et lieux de traitement</h2>

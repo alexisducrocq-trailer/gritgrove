@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { touchActivity } from "@/lib/activity";
 import { acceptDraft, discardDraft, dropWorkoutFromDraft, type AcceptResult } from "@/lib/coach/proposals";
 import { IntervalsAuthError } from "@/lib/intervals";
+import { DISAPPOINTMENT, SURVEY_SNOOZE_DAYS } from "@/lib/survey";
 
 export async function acceptProposal(): Promise<AcceptResult> {
   const user = await requireUser();
@@ -41,5 +42,30 @@ export async function saveSessionFeedback(activityId: string, activityDate: stri
   await db.insert(schema.sessionFeedback).values(values)
     .onConflictDoUpdate({ target: [schema.sessionFeedback.userId, schema.sessionFeedback.activityId], set: { rpe, feel, skipped } });
   await touchActivity(user.id);
+  revalidatePath("/app");
+}
+
+/** Réponses au questionnaire des deux semaines. `mode` : "send" | "later" | "never". */
+export async function saveSurvey(formData: FormData) {
+  const user = await requireUser();
+  const mode = String(formData.get("mode") ?? "send");
+  const now = new Date();
+  if (mode === "later") {
+    const snoozedUntil = new Date(now.getTime() + SURVEY_SNOOZE_DAYS * 86400_000);
+    await db.insert(schema.surveyResponses).values({ userId: user.id, snoozedUntil })
+      .onConflictDoUpdate({ target: schema.surveyResponses.userId, set: { snoozedUntil } });
+  } else {
+    const d = String(formData.get("disappointment") ?? "");
+    const values = mode === "never"
+      ? { disappointment: null, helps: null, missing: null, answeredAt: now }
+      : {
+        disappointment: d in DISAPPOINTMENT ? d : null,
+        helps: String(formData.get("helps") ?? "").trim().slice(0, 2000) || null,
+        missing: String(formData.get("missing") ?? "").trim().slice(0, 2000) || null,
+        answeredAt: now,
+      };
+    await db.insert(schema.surveyResponses).values({ userId: user.id, ...values })
+      .onConflictDoUpdate({ target: schema.surveyResponses.userId, set: values });
+  }
   revalidatePath("/app");
 }

@@ -11,6 +11,8 @@ import { Chat } from "./chat";
 import { ProposalCard } from "./proposal";
 import { AskButton } from "./ask";
 import { SessionFeedbackCard } from "./session-feedback";
+import { SurveyCard } from "./survey";
+import { shouldShowSurvey } from "@/lib/survey";
 import { inArray } from "drizzle-orm";
 import { getDraft } from "@/lib/coach/proposals";
 import { touchActivity } from "@/lib/activity";
@@ -122,6 +124,8 @@ export default async function AppPage() {
   const daysToGoal = profile.goalDate ? Math.round((Date.parse(profile.goalDate) - Date.parse(today)) / 86400_000) : null;
   const history = await getHistory(user.id);
   const draft = await getDraft(user.id);
+  // Un seul encart à la fois : le questionnaire attend qu'il n'y ait ni proposition ni ressenti à noter.
+  const showSurvey = !draft && !toRate && await shouldShowSurvey(user.id, user.createdAt);
   const [lastAccepted] = await db.select({ at: schema.planProposals.acceptedAt, n: schema.planProposals.workouts })
     .from(schema.planProposals)
     .where(and(eq(schema.planProposals.userId, user.id), eq(schema.planProposals.status, "accepted")))
@@ -275,6 +279,7 @@ export default async function AppPage() {
             <SessionFeedbackCard activityId={String(toRate.id)} date={toRate.start_date_local.slice(0, 10)}
               label={`${toRate.name ?? toRate.type} du ${dayLabel(toRate.start_date_local.slice(0, 10))}${toRate.moving_time ? `, ${fmtMin(toRate.moving_time)}` : ""}`} />
           )}
+          {showSurvey && <SurveyCard />}
           {draft && (
             <ProposalCard summary={draft.summary} workouts={draft.workouts} removals={draft.removals} connected={Boolean(icu) && !icuError} />
           )}

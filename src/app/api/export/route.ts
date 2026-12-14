@@ -17,11 +17,13 @@ export async function GET() {
     .from(schema.coachContactRequests).where(eq(schema.coachContactRequests.userId, user.id));
   const sessionFeedback = await db.select({ activityId: schema.sessionFeedback.activityId, date: schema.sessionFeedback.activityDate, rpe: schema.sessionFeedback.rpe, feel: schema.sessionFeedback.feel, createdAt: schema.sessionFeedback.createdAt })
     .from(schema.sessionFeedback).where(eq(schema.sessionFeedback.userId, user.id));
-  const betaFeedback = await db.select({ page: schema.betaFeedback.page, message: schema.betaFeedback.message, createdAt: schema.betaFeedback.createdAt })
+  const betaFeedback = await db.select({ page: schema.betaFeedback.page, message: schema.betaFeedback.message, createdAt: schema.betaFeedback.createdAt, status: schema.betaFeedback.status, adminNote: schema.betaFeedback.adminNote, reply: schema.betaFeedback.reply, repliedAt: schema.betaFeedback.repliedAt })
     .from(schema.betaFeedback).where(eq(schema.betaFeedback.userId, user.id));
   const zoneTests = await db.select({ sport: schema.zoneTests.sport, status: schema.zoneTests.status, plannedDate: schema.zoneTests.plannedDate, testedOn: schema.zoneTests.testedOn, source: schema.zoneTests.source, lthr: schema.zoneTests.lthr, maxHr: schema.zoneTests.maxHr, thresholdPaceSec: schema.zoneTests.thresholdPaceSec, ftp: schema.zoneTests.ftp })
     .from(schema.zoneTests).where(eq(schema.zoneTests.userId, user.id));
-  const body = JSON.stringify({ exportedAt: new Date(), account: { email: user.email, createdAt: user.createdAt, consentHealthAt: user.consentHealthAt }, profile, intervalsConnection: conn ?? null, messages, usage, contacts, sessionFeedback, betaFeedback, zoneTests }, null, 2);
+  const survey = await db.select({ disappointment: schema.surveyResponses.disappointment, helps: schema.surveyResponses.helps, missing: schema.surveyResponses.missing, answeredAt: schema.surveyResponses.answeredAt, snoozedUntil: schema.surveyResponses.snoozedUntil })
+    .from(schema.surveyResponses).where(eq(schema.surveyResponses.userId, user.id));
+  const body = JSON.stringify({ exportedAt: new Date(), account: { email: user.email, createdAt: user.createdAt, consentHealthAt: user.consentHealthAt }, profile, intervalsConnection: conn ?? null, messages, usage, contacts, sessionFeedback, betaFeedback, survey, zoneTests }, null, 2);
   return new NextResponse(body, {
     headers: { "content-type": "application/json; charset=utf-8", "content-disposition": 'attachment; filename="gritgrove-mes-donnees.json"' },
   });
