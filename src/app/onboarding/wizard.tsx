@@ -1,5 +1,5 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { saveOnboarding, type OnboardingInput } from "./actions";
 
@@ -11,6 +11,7 @@ type Day = (typeof DAYS)[number][0];
 const MINUTES = [0, 30, 45, 60, 75, 90, 120, 150, 180, 240];
 
 type Goal = "paris" | "autre" | "aucune";
+const DRAFT_KEY = "gg_onboarding_brouillon";
 
 export type Initial = Partial<OnboardingInput> & { goalChoice?: Goal };
 
@@ -61,6 +62,44 @@ export function Wizard({ initial, parcours }: { initial: Initial; parcours: "par
   const [clubSessions, setClubSessions] = useState(initial.clubSessions ?? "");
   const [consent, setConsent] = useState(false);
 
+  // Brouillon local : une pause, un rechargement ou une nouvelle version du site ne fait rien perdre.
+  const snapshot = { step, firstName, goal, goalName, goalDate, sport, goalTarget, experience, weeklyVolume, days, longDay, notes, watch, homeTrainer, treadmill, hills, closedCircuit, clubSessions };
+  const restored = useRef(false);
+  useEffect(() => {
+    if (restored.current) return;
+    restored.current = true;
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) return;
+      const d = JSON.parse(raw) as Partial<typeof snapshot>;
+      /* eslint-disable react-hooks/set-state-in-effect -- restauration unique du brouillon après hydratation */
+      if (d.firstName !== undefined) setFirstName(d.firstName);
+      if (d.goal !== undefined) setGoal(d.goal);
+      if (d.goalName !== undefined) setGoalName(d.goalName);
+      if (d.goalDate !== undefined) setGoalDate(d.goalDate);
+      if (d.sport) setSport(d.sport);
+      if (d.goalTarget !== undefined) setGoalTarget(d.goalTarget);
+      if (d.experience) setExperience(d.experience);
+      if (d.weeklyVolume !== undefined) setWeeklyVolume(d.weeklyVolume);
+      if (d.days) setDays(d.days);
+      if (d.longDay) setLongDay(d.longDay);
+      if (d.notes !== undefined) setNotes(d.notes);
+      if (d.watch) setWatch(d.watch);
+      if (d.homeTrainer !== undefined) setHomeTrainer(d.homeTrainer);
+      if (d.treadmill !== undefined) setTreadmill(d.treadmill);
+      if (d.hills) setHills(d.hills);
+      if (d.closedCircuit !== undefined) setClosedCircuit(d.closedCircuit);
+      if (d.clubSessions !== undefined) setClubSessions(d.clubSessions);
+      if (typeof d.step === "number") setStep(Math.min(2, Math.max(0, d.step)));
+      /* eslint-enable react-hooks/set-state-in-effect */
+    } catch { /* stockage indisponible : on continue sans brouillon */ }
+  }, []);
+  const snapshotJson = JSON.stringify(snapshot);
+  useEffect(() => {
+    if (!restored.current) return;
+    try { localStorage.setItem(DRAFT_KEY, snapshotJson); } catch { /* ignore */ }
+  }, [snapshotJson]);
+
   const totalMin = Object.values(days).reduce((a, b) => a + b, 0);
   const isMarathon = goal === "paris" || /marathon/i.test(goalName);
 
@@ -84,8 +123,19 @@ export function Wizard({ initial, parcours }: { initial: Initial; parcours: "par
       consent: consent as true,
     };
     start(async () => {
-      const res = await saveOnboarding(input);
-      if (res?.error) setError(res.error);
+      try {
+        const res = await saveOnboarding(input);
+        if (res?.error) setError(res.error);
+        else try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
+      } catch (e) {
+        // La redirection de fin d'onboarding passe par une exception interne de Next : on la laisse filer.
+        if (e && typeof e === "object" && "digest" in e && String((e as { digest?: string }).digest).startsWith("NEXT_REDIRECT")) {
+          try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
+          throw e;
+        }
+        console.error(e);
+        setError("La connexion a été interrompue ou le site vient d'être mis à jour. Tes réponses sont gardées : recharge la page, puis clique à nouveau sur « C'est parti ».");
+      }
     });
   }
 
@@ -247,7 +297,12 @@ export function Wizard({ initial, parcours }: { initial: Initial; parcours: "par
         </section>
       )}
 
-      {error && <p className="mt-4 text-sm text-rust-dark">{error}</p>}
+      {error && (
+        <div className="mt-4 text-sm text-rust-dark">
+          <p>{error}</p>
+          <button type="button" className="mt-2 font-semibold underline" onClick={() => window.location.reload()}>Recharger la page</button>
+        </div>
+      )}
 
       <div className="mt-8 flex items-center justify-between gap-3">
         {step > 0 ? <button type="button" className="btn-ghost" onClick={() => setStep(step - 1)}>Retour</button> : <span />}
