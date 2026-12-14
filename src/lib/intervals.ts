@@ -4,7 +4,8 @@ import { db, schema } from "@/db";
 import { decrypt, encrypt } from "./crypto";
 import { APP_URL } from "./env";
 
-const API = "https://intervals.icu/api/v1";
+// Surchargeable en local pour tester avec un faux serveur.
+const API = process.env.INTERVALS_API_URL ?? "https://intervals.icu/api/v1";
 export const INTERVALS_SCOPES = "ACTIVITY:READ,WELLNESS:READ,CALENDAR:WRITE,SETTINGS:READ";
 export const EXTERNAL_PREFIX = "gritgrove-";
 

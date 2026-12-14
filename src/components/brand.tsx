@@ -5,7 +5,7 @@ export function Logo({ href = "/" }: { href?: string }) {
   return (
     <Link href={href} className="flex items-center gap-2">
       <Image src="/gritgrove-mark.svg" alt="" width={42} height={30} priority />
-      <span className="font-display text-2xl font-extrabold leading-none tracking-tight text-bark">GritGrove</span>
+      <span className="font-brand text-2xl font-extrabold leading-none tracking-tight text-bark">GritGrove</span>
       <span className="ml-1 rounded-full bg-peach px-2 py-0.5 text-xs font-semibold text-bark">bêta</span>
     </Link>
   );

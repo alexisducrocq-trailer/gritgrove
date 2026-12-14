@@ -8,25 +8,32 @@
   --color-peach: #F2A16D;
   --color-cream: #FDECDA;
   --color-sand: #FFF8F1;
-  --color-ink: #2A1A14;
+  --color-paper: #F6F3EF;
+  --color-line: #E6DFD8;
+  --color-night: #1C1410;
+  --color-ink: #1C1410;
+  --color-muted: #6B5A52;
   --font-sans: var(--font-inter);
-  --font-display: var(--font-poppins);
+  --font-display: var(--font-condensed);
+  --font-brand: var(--font-poppins);
 }
 
 body {
-  background: var(--color-sand);
+  background: var(--color-paper);
   color: var(--color-ink);
 }
 
 @utility btn {
   @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 font-semibold transition disabled:opacity-50;
 }
-@utility btn-primary { @apply btn bg-rust text-white hover:bg-rust-dark; }
-@utility btn-bark { @apply btn bg-bark text-white hover:bg-bark-dark; }
-@utility btn-ghost { @apply btn border border-bark/20 bg-white text-bark hover:bg-cream; }
-@utility card { @apply rounded-2xl border border-bark/10 bg-white p-5 shadow-sm; }
+@utility btn-primary { @apply btn rounded-full bg-rust text-white hover:bg-rust-dark; }
+@utility btn-bark { @apply btn rounded-full bg-bark text-white hover:bg-bark-dark; }
+@utility btn-ghost { @apply btn rounded-full border border-line bg-white text-ink hover:bg-cream; }
+@utility card { @apply rounded-[18px] border border-line bg-white p-5; }
+/* Titres sportifs : condensé, majuscules. */
+@utility title-cd { @apply font-display font-extrabold uppercase leading-none tracking-[0.01em]; }
 @utility input {
-  @apply w-full rounded-xl border border-bark/20 bg-white px-4 py-3 text-ink outline-none focus:border-bark focus:ring-2 focus:ring-bark/20;
+  @apply w-full rounded-xl border border-line bg-white px-4 py-3 text-ink outline-none focus:border-bark focus:ring-2 focus:ring-bark/20;
 }
 @utility label { @apply mb-1 block text-sm font-medium text-ink/80; }
 
@@ -35,3 +42,13 @@ body {
   .prose-legal p, .prose-legal li { @apply mb-3 leading-relaxed text-ink/85; }
   .prose-legal ul { @apply list-disc pl-6; }
 }
+
+/* L'écureuil ne bouge que sur les moments forts (séance validée, ressenti enregistré). */
+@keyframes gg-hop {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  30% { transform: translateY(-10px) rotate(-6deg); }
+  55% { transform: translateY(0) rotate(0); }
+  70% { transform: translateY(-4px) rotate(3deg); }
+}
+@utility hop { animation: gg-hop 0.9s ease-out 0.3s 2; }
+@media (prefers-reduced-motion: reduce) { .hop { animation: none; } }

@@ -16,6 +16,8 @@ import { getDraft } from "@/lib/coach/proposals";
 import { touchActivity } from "@/lib/activity";
 import { and, desc } from "drizzle-orm";
 import type { ProposedWorkout } from "@/db/schema";
+import { CoachAvatar } from "@/components/avatar";
+import { SPORT_LABEL } from "@/lib/sports";
 
 export const metadata = { title: "Mon coach" };
 
@@ -36,6 +38,26 @@ function fmtMin(sec?: number) {
   const m = Math.round(sec / 60);
   return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : `${m} min`;
 }
+const WEEKDAY = ["L", "M", "M", "J", "V", "S", "D"];
+const isSession = (e: IcuEvent) => e.category === "WORKOUT" || e.category.startsWith("RACE");
+
+/** Fraîcheur (condition moins fatigue) traduite en une phrase pour un débutant. */
+function formeVerdict(tsb: number) {
+  if (tsb < -30) return "Tu en fais beaucoup en ce moment. Pense à lever le pied.";
+  if (tsb < -10) return "Tu encaisses bien, c'est voulu.";
+  if (tsb <= 5) return "Tu es en équilibre entre travail et repos.";
+  return "Tu es reposé, prêt à en remettre un peu.";
+}
+
+/** Premières phrases du dernier message du coach, pour la bulle d'accueil. */
+function teaser(text: string) {
+  const clean = text.replace(/\*\*/g, "").replace(/^#+\s*/gm, "").replace(/^\s*[-*] /gm, "").replace(/\s+/g, " ").trim();
+  if (clean.length <= 170) return clean;
+  const cut = clean.slice(0, 170);
+  const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf(" ! "), cut.lastIndexOf(" ? "));
+  return end > 60 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(" "))}...`;
+}
+
 function dayLabel(dateStr: string) {
   return new Date(`${dateStr}T12:00:00Z`).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 }
@@ -107,41 +129,69 @@ export default async function AppPage() {
   for (const w of draft?.workouts ?? []) proposedByDate.set(w.date, [...(proposedByDate.get(w.date) ?? []), w]);
   await touchActivity(user.id);
 
+  // Bloc objectif : progression entre l'inscription et le jour J
+  const goalStart = (profile.onboardedAt ?? new Date()).toISOString().slice(0, 10);
+  const totalWeeks = profile.goalDate ? Math.max(1, Math.ceil((Date.parse(profile.goalDate) - Date.parse(goalStart)) / (7 * 86400_000))) : 0;
+  const currentWeek = Math.min(totalWeeks, Math.max(1, Math.floor((Date.parse(today) - Date.parse(goalStart)) / (7 * 86400_000)) + 1));
+
+  // Séance du jour et suivante
+  const todayDay = days.find((d) => d.date === today)!;
+  const todayPlanned = todayDay.planned.filter(isSession);
+  const nextDay = days.find((d) => d.date > today && d.planned.some(isSession));
+  const nextSession = nextDay?.planned.find(isSession);
+
+  // Semaine en pastilles
+  const week = days.slice(0, 7).map((d, i) => {
+    const doneSec = d.done.reduce((a, x) => a + (x.moving_time ?? 0), 0);
+    const planSec = d.planned.filter(isSession).reduce((a, e) => a + (e.moving_time ?? 0), 0);
+    const proposed = (proposedByDate.get(d.date) ?? []).filter((w) => !w.external_id);
+    const state = doneSec ? "done" : d.planned.some(isSession) ? (d.date < today ? "missed" : "planned") : proposed.length ? "proposed" : "rest";
+    const min = Math.round((doneSec || planSec || proposed.reduce((a, w) => a + w.duration_minutes * 60, 0)) / 60);
+    return { date: d.date, letter: WEEKDAY[i], state, min, today: d.date === today };
+  });
+  const weekPlanned = week.filter((d) => d.state !== "rest" && d.state !== "proposed").length;
+  const weekDone = week.filter((d) => d.state === "done").length;
+
+  // Régularité résumée : moyenne des semaines passées qui avaient un plan
+  const pastWithPlan = regularity.filter((w) => !w.current && w.ratio != null);
+  const regularityPct = pastWithPlan.length ? Math.round((pastWithPlan.reduce((a, w) => a + (w.ratio ?? 0), 0) / pastWithPlan.length) * 100) : null;
+
+  const tsb = latest ? Math.round((latest.ctl ?? 0) - (latest.atl ?? 0)) : null;
+  const lastCoach = [...history].reverse().find((m) => m.role === "assistant")?.content;
+  const bubble = lastCoach
+    ? teaser(lastCoach)
+    : `Salut${profile.firstName ? ` ${profile.firstName}` : ""} ! ${icu ? "Demande-moi ta semaine à venir, je pars de ce que tu fais déjà." : "Relie intervals.icu pour que je voie tes séances."}`;
+  const celebrate = justAccepted != null && !draft;
+
   return (
     <div className="flex min-h-full flex-col">
       <AppHeader />
-      <main className="mx-auto grid w-full max-w-6xl flex-1 content-start gap-6 px-4 py-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-        <section className="space-y-4 lg:col-start-1 lg:row-start-1">
-          {(daysToGoal != null && daysToGoal >= 0) || latest ? (
-            <div className="card bg-bark text-white">
-              {daysToGoal != null && daysToGoal >= 0 ? (
-                <>
-                  <p className="text-sm text-white/70">{profile.firstName ? `${profile.firstName}, ` : ""}{profile.goalName}</p>
-                  <p className="font-display text-3xl">J-{daysToGoal} <span className="text-lg text-white/70">({Math.floor(daysToGoal / 7)} semaines)</span></p>
-                </>
-              ) : (
-                <p className="font-display text-xl">Ta forme du moment</p>
-              )}
-              {latest && (
-                <>
-                  <div className="mt-3 grid grid-cols-3 gap-2 text-center text-sm">
-                    <div className="rounded-lg bg-white/10 p-2"><p className="text-white/60">Condition</p><p className="text-xl font-semibold">{Math.round(latest.ctl!)}</p></div>
-                    <div className="rounded-lg bg-white/10 p-2"><p className="text-white/60">Fatigue</p><p className="text-xl font-semibold">{Math.round(latest.atl ?? 0)}</p></div>
-                    <div className="rounded-lg bg-white/10 p-2"><p className="text-white/60">Fraîcheur</p><p className="text-xl font-semibold text-peach">{Math.round((latest.ctl ?? 0) - (latest.atl ?? 0))}</p></div>
-                  </div>
-                  <details className="mt-3 text-sm text-white/85">
-                    <summary className="cursor-pointer text-white/70 underline">Que veulent dire ces chiffres ?</summary>
-                    <div className="mt-2 space-y-2">
-                      <p><span className="font-semibold text-white">Condition</span> : ce que ton corps a encaissé en moyenne sur les six dernières semaines. Elle monte doucement quand tu t&apos;entraînes régulièrement. C&apos;est ton niveau de fond, plus il est haut, plus tu es endurant.</p>
-                      <p><span className="font-semibold text-white">Fatigue</span> : ce que tu as encaissé sur la dernière semaine. Elle monte vite après une grosse semaine et redescend vite quand tu lèves le pied.</p>
-                      <p><span className="font-semibold text-white">Fraîcheur</span> : la différence entre les deux. Un peu en dessous de zéro, c&apos;est normal en période d&apos;entraînement : tu travailles. Très en dessous (vers -30), tu en fais trop. Au-dessus de zéro, tu es reposé, c&apos;est ce qu&apos;on cherche le jour d&apos;une course.</p>
-                      <p className="text-white/60">Ces chiffres sont calculés par intervals.icu à partir de tes séances. Ils n&apos;ont pas d&apos;unité : on les compare surtout à eux-mêmes d&apos;une semaine à l&apos;autre.</p>
-                    </div>
-                  </details>
-                </>
-              )}
+      <main className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-[minmax(0,1fr)] content-start gap-5 px-4 py-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-6">
+        <section className="space-y-5 lg:col-start-1 lg:row-start-1">
+          <p className="text-sm font-semibold text-muted first-letter:uppercase">
+            {new Date(`${today}T12:00:00Z`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}
+          </p>
+
+          {daysToGoal != null && daysToGoal >= 0 && (
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.08em] text-bark">Objectif</p>
+              <div className="flex items-baseline justify-between gap-3">
+                <h1 className="title-cd min-w-0 truncate text-[2.6rem]">{profile.goalName ?? "Mon objectif"}</h1>
+                <span className="title-cd shrink-0 text-[2.6rem] text-rust">J-{daysToGoal}</span>
+              </div>
+              <div className="mt-2 h-1.5 rounded-full bg-line" role="progressbar" aria-valuemin={1} aria-valuemax={totalWeeks} aria-valuenow={currentWeek} aria-label="Avancement vers l'objectif">
+                <div className="h-full rounded-full bg-rust" style={{ width: `${Math.round((currentWeek / totalWeeks) * 100)}%` }} />
+              </div>
+              <p className="mt-1.5 text-xs text-muted">Semaine {currentWeek} sur {totalWeeks}{profile.goalDate ? `, jour J le ${new Date(`${profile.goalDate}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" })}` : ""}.</p>
             </div>
-          ) : null}
+          )}
+
+          <a href="#coach" className="flex items-end gap-2.5">
+            <span className={celebrate ? "hop inline-flex" : "inline-flex"}><CoachAvatar size={52} /></span>
+            <span className="rounded-[18px] rounded-bl-[4px] border border-line bg-white px-3.5 py-3 text-sm leading-snug">
+              {celebrate ? `Bravo, c'est validé : ${justAccepted} séance${justAccepted! > 1 ? "s" : ""} en route vers ta montre.` : bubble}
+            </span>
+          </a>
 
           {!conn || icuError === "expired" || conn.status === "expired" ? (
             <div className="card border-rust/30 bg-cream">
@@ -153,9 +203,52 @@ export default async function AppPage() {
             <p className="card text-sm text-ink/70">intervals.icu ne répond pas pour le moment. Ton carnet s&apos;affichera dès son retour.</p>
           ) : null}
 
-          {justAccepted != null && !draft && (
-            <p className="card bg-cream text-sm text-bark">C&apos;est validé : {justAccepted} séance{justAccepted > 1 ? "s" : ""} envoyée{justAccepted > 1 ? "s" : ""} dans ton calendrier. Elles arrivent sur ta montre à la prochaine synchronisation.</p>
+          {icu && !icuError && (
+            <div className="space-y-3.5 rounded-[22px] bg-night p-5 text-white">
+              <div className="flex items-center justify-between">
+                <span className="rounded-full bg-peach px-2.5 py-1 text-[11px] font-bold tracking-[0.06em] text-night">AUJOURD&apos;HUI</span>
+                {todayPlanned[0]?.type && <span className="text-xs text-white/65">{SPORT_LABEL[todayPlanned[0].type] ?? todayPlanned[0].type}</span>}
+              </div>
+              {todayDay.done.length > 0 ? (
+                <>
+                  <p className="title-cd text-[2.1rem]">Séance faite</p>
+                  {todayDay.done.map((a) => (
+                    <p key={a.id} className="text-sm text-white/80">{a.name ?? a.type}, {fmtMin(a.moving_time)}{a.distance ? `, ${(a.distance / 1000).toFixed(1)} km` : ""}</p>
+                  ))}
+                  <p className="text-sm text-white/65">Bien joué. Dis-moi plus bas comment tu l&apos;as ressentie.</p>
+                </>
+              ) : todayPlanned.length > 0 ? (
+                todayPlanned.map((e) => (
+                  <div key={e.id} className="space-y-3.5">
+                    <p className="title-cd text-[2.1rem]">{e.name ?? e.type}</p>
+                    <div className="flex gap-6">
+                      {e.moving_time ? <div><p className="title-cd text-2xl font-bold">{fmtMin(e.moving_time)}</p><p className="text-[11px] text-white/55">Durée</p></div> : null}
+                      {e.category.startsWith("RACE") && <div><p className="title-cd text-2xl font-bold text-peach">Course</p><p className="text-[11px] text-white/55">C&apos;est le jour J</p></div>}
+                    </div>
+                    {e.description && (
+                      <details className="group">
+                        <summary className="btn-primary w-full cursor-pointer list-none">Voir le détail</summary>
+                        <pre className="mt-3 whitespace-pre-wrap rounded-xl bg-white/10 p-3 font-sans text-xs leading-relaxed text-white/85">{e.description}</pre>
+                      </details>
+                    )}
+                    {e.category === "WORKOUT" && (
+                      <AskButton label="Changer cette séance avec le coach" className="w-full rounded-full border border-white/25 py-3 text-sm font-semibold text-white hover:bg-white/10"
+                        text={`Je voudrais modifier la séance « ${e.name ?? e.type} » d'aujourd'hui : `} />
+                    )}
+                  </div>
+                ))
+              ) : (
+                <>
+                  <p className="title-cd text-[2.1rem]">Repos</p>
+                  <p className="text-sm text-white/70">Récupérer fait partie de l&apos;entraînement.</p>
+                  {nextSession && nextDay && (
+                    <p className="text-sm text-white/70">Prochaine séance : <span className="font-semibold capitalize text-white">{dayLabel(nextDay.date)}</span>, {nextSession.name ?? nextSession.type}{nextSession.moving_time ? ` (${fmtMin(nextSession.moving_time)})` : ""}.</p>
+                  )}
+                </>
+              )}
+            </div>
           )}
+
           {toRate && !draft && (
             <SessionFeedbackCard activityId={String(toRate.id)} date={toRate.start_date_local.slice(0, 10)}
               label={`${toRate.name ?? toRate.type} du ${dayLabel(toRate.start_date_local.slice(0, 10))}${toRate.moving_time ? `, ${fmtMin(toRate.moving_time)}` : ""}`} />
@@ -163,9 +256,62 @@ export default async function AppPage() {
           {draft && (
             <ProposalCard summary={draft.summary} workouts={draft.workouts} removals={draft.removals} connected={Boolean(icu) && !icuError} />
           )}
+
+          {icu && !icuError && (
+            <div className="card">
+              <h2 className="title-cd text-2xl">Ta semaine</h2>
+              <ul className="mt-3 grid grid-cols-7 gap-1 text-center">
+                {week.map((d) => {
+                  const cls = d.state === "done" ? "bg-rust text-white"
+                    : d.state === "planned" ? "bg-cream text-bark"
+                      : d.state === "proposed" ? "border-[1.5px] border-dashed border-rust text-rust-dark"
+                        : d.state === "missed" ? "bg-line text-muted line-through"
+                          : "border-[1.5px] border-dashed border-line text-muted/60";
+                  return (
+                    <li key={d.date} className="flex flex-col items-center gap-1.5">
+                      <span className={`text-[11px] font-semibold ${d.today ? "text-rust-dark" : "text-muted"}`}>{d.letter}</span>
+                      <span className={`flex h-10 w-10 items-center justify-center rounded-full text-xs font-bold ${cls} ${d.today ? "ring-2 ring-night ring-offset-2" : ""}`}
+                        title={d.state === "rest" ? "Repos" : `${d.min} min`}>
+                        {d.state === "rest" ? "·" : d.state === "done" ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-label="Faite"><path d="M5 12l5 5 9-10" /></svg> : d.min || "·"}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="mt-3 text-sm text-muted">
+                {weekPlanned ? `${weekPlanned} séance${weekPlanned > 1 ? "s" : ""} prévue${weekPlanned > 1 ? "s" : ""} cette semaine, ${weekDone ? `${weekDone} faite${weekDone > 1 ? "s" : ""}` : "aucune faite pour l'instant"}.` : weekDone ? `${weekDone} séance${weekDone > 1 ? "s" : ""} faite${weekDone > 1 ? "s" : ""} cette semaine.` : "Rien de prévu cette semaine. Demande au coach de te proposer tes séances."}
+              </p>
+            </div>
+          )}
+
+          {latest && tsb != null && (
+            <div className="card space-y-2.5">
+              <h2 className="title-cd text-2xl">Ta forme</h2>
+              <p className="font-semibold">{formeVerdict(tsb)}</p>
+              <div className="relative h-2.5 rounded-full bg-[linear-gradient(90deg,#8C2E13,#C65E33_40%,#F2A16D_70%,#FDECDA)]">
+                <span className="absolute -top-[5px] h-5 w-5 -translate-x-1/2 rounded-full border-[3px] border-night bg-white"
+                  style={{ left: `${Math.min(96, Math.max(4, ((tsb + 40) / 65) * 100))}%` }} />
+              </div>
+              <div className="flex justify-between text-[11px] text-muted"><span>Fatigué</span><span>En charge</span><span>Reposé</span></div>
+              <details className="text-sm">
+                <summary className="cursor-pointer font-semibold text-rust-dark">Voir les chiffres</summary>
+                <div className="mt-3 grid grid-cols-3 gap-2">
+                  <div className="rounded-xl border border-line p-2.5"><p className="title-cd text-3xl">{Math.round(latest.ctl!)}</p><p className="text-xs font-semibold">Condition</p></div>
+                  <div className="rounded-xl border border-line p-2.5"><p className="title-cd text-3xl">{Math.round(latest.atl ?? 0)}</p><p className="text-xs font-semibold">Fatigue</p></div>
+                  <div className="rounded-xl border border-line p-2.5"><p className="title-cd text-3xl text-rust-dark">{tsb}</p><p className="text-xs font-semibold">Fraîcheur</p></div>
+                </div>
+                <div className="mt-3 space-y-2 text-ink/80">
+                  <p><span className="font-semibold text-ink">Condition</span> : ce que ton corps a encaissé en moyenne sur les six dernières semaines. Elle monte doucement quand tu t&apos;entraînes régulièrement. C&apos;est ton niveau de fond, plus il est haut, plus tu es endurant.</p>
+                  <p><span className="font-semibold text-ink">Fatigue</span> : ce que tu as encaissé sur la dernière semaine. Elle monte vite après une grosse semaine et redescend vite quand tu lèves le pied.</p>
+                  <p><span className="font-semibold text-ink">Fraîcheur</span> : la différence entre les deux. Un peu en dessous de zéro, c&apos;est normal en période d&apos;entraînement : tu travailles. Très en dessous (vers -30), tu en fais trop. Au-dessus de zéro, tu es reposé, c&apos;est ce qu&apos;on cherche le jour d&apos;une course.</p>
+                  <p className="text-muted">Ces chiffres sont calculés par intervals.icu à partir de tes séances. Ils n&apos;ont pas d&apos;unité : on les compare surtout à eux-mêmes d&apos;une semaine à l&apos;autre.</p>
+                </div>
+              </details>
+            </div>
+          )}
         </section>
 
-        <section className="h-[70vh] lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:h-[calc(100vh-7rem)]">
+        <section id="coach" className="h-[75vh] scroll-mt-4 lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:h-[calc(100vh-7rem)]">
           <Chat
             initial={history.map((m) => ({ role: m.role as "user" | "assistant", content: m.content }))}
             firstName={profile.firstName}
@@ -176,40 +322,42 @@ export default async function AppPage() {
           />
         </section>
 
-        <section className="space-y-4 lg:col-start-1 lg:row-start-2">
+        <section id="plan" className="scroll-mt-4 space-y-5 lg:col-start-1 lg:row-start-2">
           {showRegularity && (
             <div className="card">
-              <h2 className="font-display text-lg text-bark">Ta régularité</h2>
-              <p className="text-sm text-ink/60">Part du temps d&apos;entraînement prévu que tu as réellement fait, semaine par semaine.</p>
-              <ul className="mt-3 space-y-2">
-                {regularity.map((w) => {
-                  const pct = w.ratio == null ? null : Math.round(w.ratio * 100);
-                  const color = pct == null ? "bg-bark/10" : pct >= 85 ? "bg-bark" : pct >= 50 ? "bg-rust" : "bg-peach";
-                  const verdict = pct == null ? (w.doneSec ? `${fmtMin(w.doneSec)} sans plan` : "Rien de prévu")
-                    : w.current ? `${pct} %, en cours` : `${pct} %${w.plannedCount ? `, ${w.pairedCount} séance${w.pairedCount > 1 ? "s" : ""} sur ${w.plannedCount}` : ""}`;
-                  return (
-                    <li key={w.ws} className="grid grid-cols-[5.5rem_1fr] items-center gap-3 text-sm">
-                      <span className={w.current ? "font-semibold text-rust-dark" : "text-ink/60"}>{w.current ? "Cette sem." : `Sem. ${new Date(`${w.ws}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" })}`}</span>
-                      <div>
-                        <div className="h-2.5 overflow-hidden rounded-full bg-bark/10">
-                          <div className={`h-full rounded-full ${color}`} style={{ width: `${pct ?? 0}%` }} />
-                        </div>
-                        <p className="mt-0.5 text-xs text-ink/55">{verdict}</p>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-              <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink/55">
-                <span><span className="mr-1 inline-block h-2 w-3 rounded-full bg-bark align-middle" />85 % et plus</span>
-                <span><span className="mr-1 inline-block h-2 w-3 rounded-full bg-rust align-middle" />50 à 85 %</span>
-                <span><span className="mr-1 inline-block h-2 w-3 rounded-full bg-peach align-middle" />moins de 50 %</span>
-              </p>
+              <h2 className="title-cd text-2xl">Ta régularité</h2>
+              <div className="mt-2 flex items-end gap-4">
+                {regularityPct != null && <p className="title-cd text-[2.6rem]">{regularityPct} %</p>}
+                <div className="flex h-10 flex-1 items-end gap-1.5" aria-hidden="true">
+                  {regularity.map((w) => {
+                    const pct = w.ratio == null ? null : Math.round(w.ratio * 100);
+                    const color = pct == null ? "bg-line" : pct >= 85 ? "bg-bark" : pct >= 50 ? "bg-rust" : "bg-peach";
+                    return <div key={w.ws} className={`flex-1 rounded-[3px] ${color} ${w.current ? "opacity-50" : ""}`} style={{ height: `${Math.max(8, pct ?? 8)}%` }} />;
+                  })}
+                </div>
+              </div>
+              <p className="mt-1 text-xs text-muted">Part du temps prévu que tu as réellement fait, sur les {pastWithPlan.length || 5} dernières semaines. La barre pâle, c&apos;est la semaine en cours.</p>
+              <details className="mt-2 text-sm">
+                <summary className="cursor-pointer font-semibold text-rust-dark">Semaine par semaine</summary>
+                <ul className="mt-2 space-y-1">
+                  {regularity.map((w) => {
+                    const pct = w.ratio == null ? null : Math.round(w.ratio * 100);
+                    const verdict = pct == null ? (w.doneSec ? `${fmtMin(w.doneSec)} sans plan` : "Rien de prévu")
+                      : w.current ? `${pct} %, en cours` : `${pct} %${w.plannedCount ? `, ${w.pairedCount} séance${w.pairedCount > 1 ? "s" : ""} sur ${w.plannedCount}` : ""}`;
+                    return (
+                      <li key={w.ws} className="flex justify-between gap-3">
+                        <span className="text-muted">{w.current ? "Cette semaine" : `Sem. du ${new Date(`${w.ws}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" })}`}</span>
+                        <span>{verdict}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </details>
             </div>
           )}
           {[0, 1].map((w) => (
             <div key={w} className="card p-0">
-              <h2 className="border-b border-bark/10 px-5 py-3 font-display text-lg text-bark">{w === 0 ? "Cette semaine" : "Semaine prochaine"}</h2>
+              <h2 className="title-cd border-b border-line px-5 py-3.5 text-2xl">{w === 0 ? "Plan de la semaine" : "Semaine prochaine"}</h2>
               <ul className="divide-y divide-bark/5">
                 {days.slice(w * 7, w * 7 + 7).map((d) => {
                   const isToday = d.date === today;
@@ -233,7 +381,7 @@ export default async function AppPage() {
                               {e.category.startsWith("RACE") && <span className="mr-1.5 inline-block rounded bg-rust px-1.5 text-xs font-semibold text-white">course</span>}
                               {e.name ?? e.type} <span className="text-ink/50">{fmtMin(e.moving_time)}</span>
                             </summary>
-                            {e.description && <pre className="mt-1 whitespace-pre-wrap rounded-lg bg-sand p-3 font-sans text-xs text-ink/80">{e.description}</pre>}
+                            {e.description && <pre className="mt-1 whitespace-pre-wrap rounded-lg bg-paper p-3 font-sans text-xs text-ink/80">{e.description}</pre>}
                             {!past && e.category === "WORKOUT" && (
                               <AskButton label="Demander une modification au coach" className="mt-1 text-xs font-medium text-rust-dark hover:underline"
                                 text={`Je voudrais modifier la séance « ${e.name ?? e.type} » du ${dayLabel(d.date)} : `} />

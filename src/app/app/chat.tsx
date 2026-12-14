@@ -33,11 +33,12 @@ export function Chat({ initial, firstName, connected, hasPlan, hasDraft, beginne
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<{ message: string; settings?: boolean } | null>(null);
-  const bottom = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const router = useRouter();
 
-  useEffect(() => { bottom.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [msgs, pending]);
+  // Fait défiler la conversation seule, sans faire sauter la page vers le chat à l'ouverture.
+  useEffect(() => { const el = list.current; if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" }); }, [msgs, pending]);
 
   // Les boutons « Faire une remarque » et « Demander une modification » pré-remplissent le champ.
   useEffect(() => {
@@ -86,16 +87,16 @@ export function Chat({ initial, firstName, connected, hasPlan, hasDraft, beginne
 
   return (
     <div className="card flex h-full min-h-[28rem] flex-col p-0">
-      <div className="border-b border-bark/10 px-5 py-3">
+      <div className="border-b border-line px-5 py-3">
         <div className="flex items-center gap-3">
           <CoachAvatar size={36} />
           <div>
-            <h2 className="font-display text-lg leading-tight text-bark">Ton coach</h2>
+            <h2 className="title-cd text-2xl">Ton coach</h2>
             <p className="text-xs text-ink/50">Il lit tes séances, te propose les prochaines et ajuste avec toi.</p>
           </div>
         </div>
       </div>
-      <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
+      <div ref={list} className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
         {msgs.length === 0 && (
           <div className="flex items-start gap-2">
             <CoachAvatar size={28} />
@@ -116,7 +117,7 @@ export function Chat({ initial, firstName, connected, hasPlan, hasDraft, beginne
         ) : (
           <div key={i} className={`flex items-start gap-2 ${m.role === "user" ? "justify-end" : "justify-start"}`}>
             {m.role === "assistant" && <CoachAvatar size={28} />}
-            <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${m.role === "user" ? "rounded-tr-sm bg-bark text-white" : "rounded-tl-sm bg-sand text-ink"}`}>
+            <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${m.role === "user" ? "rounded-tr-sm bg-night text-white" : "rounded-tl-sm bg-paper text-ink"}`}>
               {m.role === "assistant" ? <Rich text={m.content} /> : m.content}
             </div>
           </div>
@@ -124,10 +125,9 @@ export function Chat({ initial, firstName, connected, hasPlan, hasDraft, beginne
         {pending && (
           <div className="flex items-start gap-2">
             <CoachAvatar size={28} />
-            <div className="rounded-2xl rounded-tl-sm bg-sand px-4 py-2.5 text-sm text-ink/60">Je regarde tes données...</div>
+            <div className="rounded-2xl rounded-tl-sm bg-paper px-4 py-2.5 text-sm text-ink/60">Je regarde tes données...</div>
           </div>
         )}
-        <div ref={bottom} />
       </div>
       {error && (
         <p className="mx-5 mb-2 rounded-lg bg-cream px-3 py-2 text-sm text-rust-dark">
@@ -137,10 +137,10 @@ export function Chat({ initial, firstName, connected, hasPlan, hasDraft, beginne
       <div className="flex flex-wrap gap-2 px-5 pb-2">
         {suggestions.map((s) => (
           <button key={s} type="button" disabled={pending} onClick={() => send(s)}
-            className="rounded-full border border-bark/20 bg-white px-3 py-1 text-xs text-bark hover:bg-cream disabled:opacity-50">{s}</button>
+            className="rounded-full bg-cream px-3 py-1.5 text-xs font-semibold text-bark hover:bg-peach/50 disabled:opacity-50">{s}</button>
         ))}
       </div>
-      <form className="flex gap-2 border-t border-bark/10 p-3" onSubmit={(e) => { e.preventDefault(); send(input); }}>
+      <form className="flex gap-2 border-t border-line p-3" onSubmit={(e) => { e.preventDefault(); send(input); }}>
         <textarea ref={field} value={input} onChange={(e) => setInput(e.target.value)} rows={2} maxLength={1500} placeholder="Écris à ton coach..."
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input); } }}
           className="input min-h-11 resize-none py-2.5" aria-label="Message au coach" />
