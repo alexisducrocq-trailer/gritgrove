@@ -107,7 +107,7 @@ export function Chat({ initial, firstName, connected, hasPlan, hasDraft, beginne
                   ? beginner
                     ? "On va y aller progressivement. Demande-moi ta semaine à venir : je regarde d'abord ce que tu fais déjà, puis je te propose des séances simples. Tu pourras les commenter avant de valider."
                     : "Demande-moi ta semaine à venir : je pars de ton historique réel, je te propose les séances, tu les commentes si besoin, et elles partent sur ta montre quand tu valides."
-                  : "Relie intervals.icu pour que je voie tes séances et que je puisse les envoyer sur ta montre. En attendant, tu peux déjà me poser tes questions."}
+                  : "Demande-moi ta semaine à venir : je pars de ce que tu m'as dit sur toi et je te propose des séances. Tu les commentes si besoin, et au moment de valider on relie ta montre pour les y envoyer."}
               </p>
             </div>
           </div>

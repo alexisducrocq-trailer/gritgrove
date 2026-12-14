@@ -158,7 +158,7 @@ export function Wizard({ initial, parcours }: { initial: Initial; parcours: "par
   return (
     <div>
       <p className="mb-2 text-sm text-ink/60">
-        Étape {step + 1} sur 3{step === 0 ? " : trois questions, environ 3 minutes. Ensuite, 5 minutes pour relier ta montre." : ""}
+        Étape {step + 1} sur 3{step === 0 ? " : trois questions, environ 3 minutes. Ensuite, ton coach te propose tout de suite ta première semaine." : ""}
       </p>
       <div className="mb-8 flex gap-2" aria-label={`Étape ${step + 1} sur 3`}>
         {[0, 1, 2].map((i) => (

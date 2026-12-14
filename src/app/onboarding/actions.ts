@@ -67,6 +67,6 @@ export async function saveOnboarding(input: OnboardingInput): Promise<{ error?: 
   await db.insert(schema.profiles).values(values).onConflictDoUpdate({ target: schema.profiles.userId, set: values });
   await db.update(schema.users).set({ consentHealthAt: new Date(), consentVersion: CONSENT_VERSION }).where(eq(schema.users.id, user.id));
 
-  const [conn] = await db.select().from(schema.intervalsConnections).where(eq(schema.intervalsConnections.userId, user.id));
-  redirect(conn ? "/app" : "/connecter");
+  // La montre se relie plus tard, au moment d'envoyer les premières séances.
+  redirect("/app");
 }

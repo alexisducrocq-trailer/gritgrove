@@ -10,10 +10,13 @@ export async function GET(req: NextRequest) {
   const jar = await cookies();
   const expected = jar.get("gg_oauth_state")?.value;
   jar.delete("gg_oauth_state");
+  const popup = jar.get("gg_oauth_popup")?.value === "1";
+  jar.delete("gg_oauth_popup");
+  const fail = (code: string) => NextResponse.redirect(popup ? `${APP_URL}/connecter/termine?erreur=${code}` : `${APP_URL}/connecter?erreur=${code}`);
   const { searchParams } = req.nextUrl;
   const code = searchParams.get("code");
   if (searchParams.get("error") || !code || !expected || searchParams.get("state") !== expected) {
-    return NextResponse.redirect(`${APP_URL}/connecter?erreur=refus`);
+    return fail("refus");
   }
   try {
     const tok = await exchangeOAuthCode(code);
@@ -26,7 +29,7 @@ export async function GET(req: NextRequest) {
     });
   } catch (e) {
     console.error("OAuth intervals.icu", e);
-    return NextResponse.redirect(`${APP_URL}/connecter?erreur=echange`);
+    return fail("echange");
   }
-  return NextResponse.redirect(`${APP_URL}/app?bienvenue=1`);
+  return NextResponse.redirect(popup ? `${APP_URL}/connecter/termine?ok=1` : `${APP_URL}/app?bienvenue=1`);
 }

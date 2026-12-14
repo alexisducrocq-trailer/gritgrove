@@ -146,8 +146,29 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolCtx): Pr
     await recordResults(ctx.userId, i.sport, { testedOn: i.tested_on, source: i.source, lthr: i.lthr, maxHr: i.max_hr, thresholdPaceSec: pace ?? undefined, ftp: i.ftp });
     return "Seuils enregistrés. Le document « Mes zones » affiche maintenant les valeurs de l'athlète (onglet Zones de l'app).";
   }
+  if (name === "propose_plan") {
+    const i = schemas.propose_plan.parse(rawInput);
+    let removals: { event_id: number; label: string }[] = [];
+    if (i.remove_event_ids?.length) {
+      if (!ctx.icu) return "intervals.icu n'est pas relié : tu ne peux pas retirer de séance du calendrier. Proposition non enregistrée.";
+      const from = new Date(Date.now() - 7 * 86400_000).toISOString().slice(0, 10);
+      const to = new Date(Date.now() + 180 * 86400_000).toISOString().slice(0, 10);
+      const evs = await ctx.icu.events(from, to);
+      for (const id of i.remove_event_ids) {
+        const ev = evs.find((e) => e.id === id);
+        if (!ev) return `Événement ${id} introuvable : proposition non enregistrée.`;
+        if (!ev.external_id?.startsWith(EXTERNAL_PREFIX)) return `Refusé : l'événement ${id} a été créé par l'athlète, tu ne peux pas le retirer. Proposition non enregistrée.`;
+        removals.push({ event_id: id, label: `${ev.start_date_local.slice(0, 10)} ${ev.name ?? ev.type ?? ""}`.trim() });
+      }
+    }
+    if (!i.workouts.length && !removals.length) return "Proposition vide : rien n'a été enregistré.";
+    removals = removals.slice(0, 28);
+    await saveDraft(ctx.userId, i.summary, i.workouts, removals);
+    ctx.proposalChanged = true;
+    return `Proposition enregistrée (${i.workouts.length} séance(s), ${removals.length} retrait(s)). Elle s'affiche dans l'app ; l'athlète peut la commenter ou la valider. Ne la recopie pas en entier dans ta réponse.`;
+  }
   const icu = ctx.icu;
-  if (!icu) return "intervals.icu n'est pas connecté.";
+  if (!icu) return "intervals.icu n'est pas encore relié : pas d'historique disponible. Appuie-toi sur le profil déclaré.";
 
   switch (name) {
     case "get_activities": {
@@ -164,26 +185,6 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolCtx): Pr
       const i = schemas.get_calendar.parse(rawInput);
       const e = await icu.events(i.oldest, i.newest);
       return e.length ? e.map(eventLine).join("\n") : "Rien au calendrier.";
-    }
-    case "propose_plan": {
-      const i = schemas.propose_plan.parse(rawInput);
-      let removals: { event_id: number; label: string }[] = [];
-      if (i.remove_event_ids?.length) {
-        const from = new Date(Date.now() - 7 * 86400_000).toISOString().slice(0, 10);
-        const to = new Date(Date.now() + 180 * 86400_000).toISOString().slice(0, 10);
-        const evs = await icu.events(from, to);
-        for (const id of i.remove_event_ids) {
-          const ev = evs.find((e) => e.id === id);
-          if (!ev) return `Événement ${id} introuvable : proposition non enregistrée.`;
-          if (!ev.external_id?.startsWith(EXTERNAL_PREFIX)) return `Refusé : l'événement ${id} a été créé par l'athlète, tu ne peux pas le retirer. Proposition non enregistrée.`;
-          removals.push({ event_id: id, label: `${ev.start_date_local.slice(0, 10)} ${ev.name ?? ev.type ?? ""}`.trim() });
-        }
-      }
-      if (!i.workouts.length && !removals.length) return "Proposition vide : rien n'a été enregistré.";
-      removals = removals.slice(0, 28);
-      await saveDraft(ctx.userId, i.summary, i.workouts, removals);
-      ctx.proposalChanged = true;
-      return `Proposition enregistrée (${i.workouts.length} séance(s), ${removals.length} retrait(s)). Elle s'affiche dans l'app ; l'athlète peut la commenter ou la valider. Ne la recopie pas en entier dans ta réponse.`;
     }
     default:
       return `Outil inconnu : ${name}`;
