@@ -74,9 +74,10 @@ export default async function ConnecterPage({ searchParams }: PageProps<"/connec
             {oauthReady ? (
               <>
                 <p className="mt-1 text-sm text-ink/75">
-                  En cliquant ci-dessous, tu arrives sur intervals.icu, qui te demande si tu autorises GritGrove. Laisse toutes les autorisations
-                  proposées, et vérifie bien que le calendrier est en lecture et écriture (modification) : sans ça, le coach ne pourra pas
-                  envoyer ni ajuster tes séances. Accepte, et tu reviens ici automatiquement.
+                  En cliquant ci-dessous, tu arrives sur intervals.icu, qui te demande si tu autorises GritGrove. Les bonnes cases sont déjà
+                  cochées : laisse-les telles quelles. La plus importante est sur la ligne Calendrier, où « Lire » et « Mettre à jour » doivent être
+                  cochées toutes les deux : sans « Mettre à jour », le coach ne pourra pas envoyer ni ajuster tes séances. Appuie ensuite sur OK, et
+                  tu reviens ici automatiquement.
                 </p>
                 <p className="mt-2 text-sm text-ink/75">
                   GritGrove lit tes activités et ta forme, et n&apos;écrit dans ton calendrier que les séances que tu as validées. Tu peux retirer cet
