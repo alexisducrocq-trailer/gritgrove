@@ -81,7 +81,7 @@ export default async function Home() {
             <div>
               <h2 className="font-display text-2xl text-peach">Il s&apos;adapte à ta vie</h2>
               <p className="mt-2 text-white/85">
-                Horaires de travail, séance du club, pas de côtes près de chez toi, home trainer ou pas : dis-le une fois, il s&apos;en souvient.
+                Horaires de travail, séances régulières, pas de côtes près de chez toi, home trainer ou pas : dis-le une fois, il s&apos;en souvient.
                 Une réunion qui déborde ? Préviens-le, il réorganise la semaine.
               </p>
             </div>

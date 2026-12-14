@@ -50,7 +50,7 @@ export const profiles = pgTable("profiles", {
   goalName: text("goal_name"),
   goalDate: date("goal_date"),
   goalTarget: text("goal_target"),
-  experience: text("experience"),     // "debutant" | "premier_marathon" | "confirme"
+  experience: text("experience"),     // "debutant" | "premier_marathon" (= pratique sans plan) | "confirme"
   weeklyVolume: text("weekly_volume"),// texte libre court ex "20 km"
   availability: jsonb("availability").$type<Availability>(),
   equipment: jsonb("equipment").$type<Equipment>(),

@@ -146,9 +146,9 @@ export function Wizard({ initial }: { initial: Initial }) {
           <div>
             <p className="label">Où en es-tu ?</p>
             <div className="grid gap-2 sm:grid-cols-3">
-              <Choice active={experience === "debutant"} onClick={() => setExperience("debutant")} title="Je débute" sub="Peu ou pas de pratique régulière" />
-              <Choice active={experience === "premier_marathon"} onClick={() => setExperience("premier_marathon")} title={isMarathon ? "Premier marathon" : "Je pratique déjà"} sub={isMarathon ? "Je cours déjà, jamais 42 km" : "Régulièrement, sans plan"} />
-              <Choice active={experience === "confirme"} onClick={() => setExperience("confirme")} title="Confirmé" sub={isMarathon ? "J'ai déjà fini un marathon" : "Compétitions, plans suivis"} />
+              <Choice active={experience === "debutant"} onClick={() => setExperience("debutant")} title="Je débute" sub="Peu ou pas de sport d'endurance régulier" />
+              <Choice active={experience === "premier_marathon"} onClick={() => setExperience("premier_marathon")} title="Je pratique" sub="Régulièrement, sans plan structuré" />
+              <Choice active={experience === "confirme"} onClick={() => setExperience("confirme")} title="Confirmé" sub="Compétitions, plans d'entraînement suivis" />
             </div>
           </div>
 
@@ -231,8 +231,8 @@ export function Wizard({ initial }: { initial: Initial }) {
             </select>
           </div>
           <div>
-            <label className="label" htmlFor="club">Séances de club régulières <span className="font-normal text-ink/50">(facultatif)</span></label>
-            <input id="club" className="input" value={clubSessions} onChange={(e) => setClubSessions(e.target.value)} placeholder="Ex. fractionné le mercredi à 19 h 30" />
+            <label className="label" htmlFor="club">Séances régulières déjà prévues <span className="font-normal text-ink/50">(facultatif)</span></label>
+            <input id="club" className="input" value={clubSessions} onChange={(e) => setClubSessions(e.target.value)} placeholder="Ex. fractionné le mercredi à 19 h 30, sortie vélo avec des amis le dimanche" />
           </div>
           <label className="flex cursor-pointer gap-3 rounded-xl border border-bark/15 bg-white p-4 text-sm">
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-bark" />

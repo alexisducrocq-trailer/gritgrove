@@ -66,7 +66,7 @@ export function profileText(p: Profile | undefined): string {
     const days = p.goalDate ? Math.round((Date.parse(p.goalDate) - Date.parse(todayParis())) / 86400_000) : null;
     lines.push(`Objectif : ${p.goalName}${p.goalDate ? ` le ${p.goalDate} (dans ${days} jours, soit ${Math.floor((days ?? 0) / 7)} semaines)` : ""}${p.goalTarget ? `, visée : ${p.goalTarget}` : ""}`);
   } else lines.push("Objectif : pas de course fixée, progression générale.");
-  if (p.experience) lines.push(`Niveau déclaré : ${p.experience}`);
+  if (p.experience) lines.push(`Niveau déclaré : ${({ debutant: "débutant en sport d'endurance", premier_marathon: "pratique régulière sans plan structuré", confirme: "confirmé, habitué des compétitions et des plans" } as Record<string, string>)[p.experience] ?? p.experience}`);
   if (p.weeklyVolume) lines.push(`Volume actuel déclaré : ${p.weeklyVolume}`);
   if (p.availability) {
     const days = Object.entries(p.availability.days ?? {})
@@ -78,7 +78,7 @@ export function profileText(p: Profile | undefined): string {
   if (p.equipment) {
     const e = p.equipment;
     lines.push(`Matériel et terrain : ${e.watch === "montre" ? "montre GPS" : e.watch === "telephone" ? "téléphone seulement" : "ni montre ni téléphone"}, home trainer ${e.homeTrainer ? "oui" : "non"}, tapis ${e.treadmill ? "oui" : "non"}, dénivelé accessible ${e.hills.replace("_", " ")}, circuit fermé ${e.closedCircuit ? "oui" : "non"}`);
-    if (e.clubSessions) lines.push(`Séances de club récurrentes : ${e.clubSessions}`);
+    if (e.clubSessions) lines.push(`Séances régulières déjà prévues (club, seul ou entre amis) : ${e.clubSessions}`);
   }
   if (p.coachNotes) lines.push(`Notes durables du coach :\n${p.coachNotes}`);
   return lines.join("\n");
