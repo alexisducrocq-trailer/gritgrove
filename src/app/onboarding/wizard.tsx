@@ -34,6 +34,15 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: 
   );
 }
 
+function toNumber(v: string) {
+  const n = Number(v.replace(",", ".").replace(/[^\d.]/g, ""));
+  return v.trim() && n > 0 ? Math.round(n * 1000) / 1000 : undefined;
+}
+function toInt(v: string) {
+  const n = toNumber(v);
+  return n === undefined ? undefined : Math.round(n);
+}
+
 export function Wizard({ initial, parcours }: { initial: Initial; parcours: "paris" | "general" }) {
   const [step, setStep] = useState(0);
   const [pending, start] = useTransition();
@@ -45,6 +54,8 @@ export function Wizard({ initial, parcours }: { initial: Initial; parcours: "par
   const [goalDate, setGoalDate] = useState(initial.goalChoice === "autre" ? initial.goalDate ?? "" : "");
   const [sport, setSport] = useState<OnboardingInput["sport"]>(initial.sport ?? "course");
   const [goalTarget, setGoalTarget] = useState(initial.goalTarget ?? "");
+  const [goalDistance, setGoalDistance] = useState(initial.goalChoice === "autre" && initial.goalDistanceKm ? String(initial.goalDistanceKm) : "");
+  const [goalElevation, setGoalElevation] = useState(initial.goalChoice === "autre" && initial.goalElevationM != null ? String(initial.goalElevationM) : "");
   const [experience, setExperience] = useState<OnboardingInput["experience"]>(initial.experience ?? "debutant");
   const [weeklyVolume, setWeeklyVolume] = useState(initial.weeklyVolume ?? "");
 
@@ -63,7 +74,7 @@ export function Wizard({ initial, parcours }: { initial: Initial; parcours: "par
   const [consent, setConsent] = useState(false);
 
   // Brouillon local : une pause, un rechargement ou une nouvelle version du site ne fait rien perdre.
-  const snapshot = { step, firstName, goal, goalName, goalDate, sport, goalTarget, experience, weeklyVolume, days, longDay, notes, watch, homeTrainer, treadmill, hills, closedCircuit, clubSessions };
+  const snapshot = { step, firstName, goal, goalName, goalDate, goalDistance, goalElevation, sport, goalTarget, experience, weeklyVolume, days, longDay, notes, watch, homeTrainer, treadmill, hills, closedCircuit, clubSessions };
   const restored = useRef(false);
   useEffect(() => {
     if (restored.current) return;
@@ -79,6 +90,8 @@ export function Wizard({ initial, parcours }: { initial: Initial; parcours: "par
       if (d.goalDate !== undefined) setGoalDate(d.goalDate);
       if (d.sport) setSport(d.sport);
       if (d.goalTarget !== undefined) setGoalTarget(d.goalTarget);
+      if (d.goalDistance !== undefined) setGoalDistance(d.goalDistance);
+      if (d.goalElevation !== undefined) setGoalElevation(d.goalElevation);
       if (d.experience) setExperience(d.experience);
       if (d.weeklyVolume !== undefined) setWeeklyVolume(d.weeklyVolume);
       if (d.days) setDays(d.days);
@@ -102,6 +115,7 @@ export function Wizard({ initial, parcours }: { initial: Initial; parcours: "par
 
   const totalMin = Object.values(days).reduce((a, b) => a + b, 0);
   const isMarathon = goal === "paris" || /marathon/i.test(goalName);
+  const showElevation = sport !== "course" && sport !== "natation";
 
   const canNext =
     step === 0 ? goal !== null && (goal !== "autre" || (goalName.trim() && goalDate)) && weeklyVolume !== ""
@@ -116,6 +130,8 @@ export function Wizard({ initial, parcours }: { initial: Initial; parcours: "par
       goalName: goal === "paris" ? "Marathon de Paris" : goal === "autre" ? goalName : undefined,
       goalDate: goal === "paris" ? "2027-04-04" : goal === "autre" ? goalDate : "",
       goalTarget: goalTarget || undefined,
+      goalDistanceKm: goal === "paris" ? 42.195 : goal === "autre" ? toNumber(goalDistance) : undefined,
+      goalElevationM: goal === "autre" && showElevation ? toInt(goalElevation) : undefined,
       experience, weeklyVolume, days, longDay,
       availabilityNotes: notes || undefined,
       watch, homeTrainer, treadmill, hills, closedCircuit,
@@ -182,6 +198,16 @@ export function Wizard({ initial, parcours }: { initial: Initial; parcours: "par
                   <option value="autre">Autre</option>
                 </select>
               </div>
+              <div>
+                <label className="label" htmlFor="goalDistance">Distance en km <span className="font-normal text-ink/50">(facultatif)</span></label>
+                <input id="goalDistance" className="input" inputMode="decimal" value={goalDistance} onChange={(e) => setGoalDistance(e.target.value)} placeholder="Ex. 21,1" />
+              </div>
+              {showElevation && (
+                <div>
+                  <label className="label" htmlFor="goalElevation">Dénivelé positif en m <span className="font-normal text-ink/50">(facultatif)</span></label>
+                  <input id="goalElevation" className="input" inputMode="numeric" value={goalElevation} onChange={(e) => setGoalElevation(e.target.value)} placeholder="Ex. 1500" />
+                </div>
+              )}
             </div>
           )}
           {goal === "aucune" && (
@@ -220,7 +246,7 @@ export function Wizard({ initial, parcours }: { initial: Initial; parcours: "par
               </select>
             </div>
             <div>
-              <label className="label" htmlFor="target">Ta visée <span className="font-normal text-ink/50">(facultatif)</span></label>
+              <label className="label" htmlFor="target">Ton chrono ou ta visée <span className="font-normal text-ink/50">(facultatif)</span></label>
               <input id="target" className="input" value={goalTarget} onChange={(e) => setGoalTarget(e.target.value)} placeholder={isMarathon ? "Ex. finir, moins de 4 h" : "Ex. finir, top 100"} />
             </div>
           </div>

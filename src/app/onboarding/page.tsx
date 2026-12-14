@@ -16,6 +16,8 @@ export default async function OnboardingPage() {
     goalName: p.goalName ?? undefined,
     goalDate: p.goalDate ?? undefined,
     goalTarget: p.goalTarget ?? undefined,
+    goalDistanceKm: p.goalDistanceKm ?? undefined,
+    goalElevationM: p.goalElevationM ?? undefined,
     sport: p.sport as Initial["sport"],
     experience: (p.experience ?? undefined) as Initial["experience"],
     weeklyVolume: p.weeklyVolume ?? undefined,

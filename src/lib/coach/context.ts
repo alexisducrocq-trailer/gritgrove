@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq, gte } from "drizzle-orm";
 import { db, schema } from "@/db";
-import type { IntervalsClient, IcuActivity, IcuWellness, IcuEvent } from "../intervals";
+import type { IntervalsClient, IcuActivity, IcuWellness, IcuEvent, IcuAthlete } from "../intervals";
 import { EXTERNAL_PREFIX } from "../intervals";
 
 type Profile = typeof schema.profiles.$inferSelect;
@@ -65,7 +65,8 @@ export function profileText(p: Profile | undefined): string {
   lines.push(`Sport principal : ${p.sport}`);
   if (p.goalName) {
     const days = p.goalDate ? Math.round((Date.parse(p.goalDate) - Date.parse(todayParis())) / 86400_000) : null;
-    lines.push(`Objectif : ${p.goalName}${p.goalDate ? ` le ${p.goalDate} (dans ${days} jours, soit ${Math.floor((days ?? 0) / 7)} semaines)` : ""}${p.goalTarget ? `, visée : ${p.goalTarget}` : ""}`);
+    const format = [p.goalDistanceKm ? `${p.goalDistanceKm} km` : "", p.goalElevationM ? `${p.goalElevationM} m D+` : ""].filter(Boolean).join(", ");
+    lines.push(`Objectif : ${p.goalName}${format ? ` (${format})` : ""}${p.goalDate ? ` le ${p.goalDate} (dans ${days} jours, soit ${Math.floor((days ?? 0) / 7)} semaines)` : ""}${p.goalTarget ? `, visée : ${p.goalTarget}` : ""}`);
   } else lines.push("Objectif : pas de course fixée, progression générale.");
   if (p.experience) lines.push(`Niveau déclaré : ${({ debutant: "débutant en sport d'endurance", premier_marathon: "pratique régulière sans plan structuré", confirme: "confirmé, habitué des compétitions et des plans" } as Record<string, string>)[p.experience] ?? p.experience}`);
   if (p.weeklyVolume) lines.push(`Volume actuel déclaré : ${p.weeklyVolume}`);
@@ -85,6 +86,28 @@ export function profileText(p: Profile | undefined): string {
   return lines.join("\n");
 }
 
+type SportSetting = { types?: string[]; lthr?: number | null; max_hr?: number | null; ftp?: number | null; threshold_pace?: number | null; hr_zones?: number[] | null };
+
+function paceText(mps: number) {
+  const secPerKm = 1000 / mps;
+  return `${Math.floor(secPerKm / 60)}:${String(Math.round(secPerKm % 60)).padStart(2, "0")}/km`;
+}
+
+/** Seuils déclarés dans intervals.icu : c'est d'eux que dépendent les zones affichées sur la montre. */
+export function thresholdsText(athlete: IcuAthlete | null): string {
+  if (!athlete) return "Seuils non lus (intervals.icu n'a pas répondu) : ne conclus pas qu'ils manquent.";
+  const settings = (athlete?.sportSettings ?? []) as SportSetting[];
+  const lines = settings.map((st) => {
+    const parts = [
+      st.lthr ? `FC seuil ${st.lthr}` : "", st.max_hr ? `FC max ${st.max_hr}` : "",
+      st.threshold_pace ? `allure seuil ${paceText(st.threshold_pace)}` : "", st.ftp ? `FTP ${st.ftp} W` : "",
+      st.hr_zones?.length ? `zones FC ${st.hr_zones.join("/")}` : "",
+    ].filter(Boolean);
+    return parts.length ? `${(st.types ?? []).join(", ") || "Sport"} : ${parts.join(", ")}` : "";
+  }).filter(Boolean);
+  return lines.length ? lines.join("\n") : "Aucun seuil renseigné : les zones de la montre seront approximatives.";
+}
+
 /** Contexte du jour envoyé au coach, résumé pour limiter tokens et données transmises. */
 export async function buildContext(profile: Profile | undefined, icu: IntervalsClient | null): Promise<string> {
   const today = todayParis();
@@ -95,7 +118,8 @@ export async function buildContext(profile: Profile | undefined, icu: IntervalsC
     out.push("", "intervals.icu n'est pas connecté : tu ne peux ni lire l'historique ni écrire de séances. Invite l'athlète à le connecter depuis l'app.");
     return out.join("\n");
   }
-  const [acts, well, evs] = await Promise.all([
+  const [athlete, acts, well, evs] = await Promise.all([
+    icu.athlete().catch(() => null),
     icu.activities(todayParis(-42), today).catch(() => [] as IcuActivity[]),
     icu.wellness(todayParis(-14), today).catch(() => [] as IcuWellness[]),
     icu.events(today, todayParis(21)).catch(() => [] as IcuEvent[]),
@@ -125,6 +149,7 @@ export async function buildContext(profile: Profile | undefined, icu: IntervalsC
     const f = fbById.get(String(a.id));
     return f ? `${activityLine(a)} | ${f}` : activityLine(a);
   }) : ["Aucune."]));
+  out.push("", "SEUILS ET ZONES DANS INTERVALS.ICU", thresholdsText(athlete));
   out.push("", "FORME ET SANTÉ (14 derniers jours)", ...(well.length ? well.map(wellnessLine) : ["Pas de données wellness."]));
   out.push("", "CALENDRIER DES 21 PROCHAINS JOURS", ...(evs.length ? evs.map(eventLine) : ["Rien de planifié."]));
   return out.join("\n");

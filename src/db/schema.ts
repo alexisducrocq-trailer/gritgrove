@@ -1,5 +1,5 @@
 import {
-  boolean, pgTable, uuid, text, timestamp, integer, jsonb, date, index, bigint, uniqueIndex,
+  boolean, real, pgTable, uuid, text, timestamp, integer, jsonb, date, index, bigint, uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
@@ -52,6 +52,8 @@ export const profiles = pgTable("profiles", {
   goalName: text("goal_name"),
   goalDate: date("goal_date"),
   goalTarget: text("goal_target"),
+  goalDistanceKm: real("goal_distance_km"),
+  goalElevationM: integer("goal_elevation_m"),
   experience: text("experience"),     // "debutant" | "premier_marathon" (= pratique sans plan) | "confirme"
   weeklyVolume: text("weekly_volume"),// texte libre court ex "20 km"
   availability: jsonb("availability").$type<Availability>(),
