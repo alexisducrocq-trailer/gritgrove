@@ -14,11 +14,12 @@ export default function Page() {
       <h2>Données traitées</h2>
       <ul>
         <li>Compte : adresse email, date d&apos;inscription.</li>
-        <li>Profil : prénom (facultatif), objectif de course (nom, date, distance, dénivelé, chrono visé), niveau, disponibilités, matériel, contraintes que vous indiquez, notes retenues par le coach.</li>
+        <li>Profil : prénom (facultatif), sport pratiqué, objectif de course (nom, date, distance, dénivelé, chrono visé), niveau, disponibilités, matériel, contraintes que vous indiquez, notes retenues par le coach.</li>
         <li>Données d&apos;entraînement et de santé lues sur intervals.icu avec votre accord : activités (durée, distance, dénivelé, charge, fréquence cardiaque, puissance), forme (fréquence cardiaque au repos, variabilité cardiaque, sommeil, ressenti), seuils et zones d&apos;entraînement (fréquence cardiaque seuil et maximale, allure seuil, puissance seuil), calendrier. Ces données sont lues au moment où le coach en a besoin et ne sont pas copiées dans notre base.</li>
         <li>Conversation avec le coach, propositions de séances en attente ou validées, et volume d&apos;utilisation du service.</li>
         <li>Ressenti que vous notez après vos séances (effort de 1 à 10, état des jambes), traité comme une donnée de santé avec votre consentement.</li>
         <li>Tests de zones : date prévue, puis seuils retenus (fréquence cardiaque seuil et maximale, allure seuil, puissance seuil), traités comme des données de santé avec votre consentement. Ils servent à éditer votre document « Mes zones ».</li>
+        <li>Si vous n&apos;utilisez pas intervals.icu : les séances validées gardées dans GritGrove et celles que vous cochez comme faites (date, durée).</li>
         <li>Avis que vous envoyez pendant la bêta, leur suivi (statut, note interne) et la réponse qui vous est envoyée par email.</li>
         <li>Réponses au questionnaire proposé après deux semaines d&apos;utilisation (trois questions sur votre expérience), ou votre choix de ne pas y répondre.</li>
         <li>Date de votre dernière visite dans l&apos;app et date du dernier email de rappel envoyé.</li>

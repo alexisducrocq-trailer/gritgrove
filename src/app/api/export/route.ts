@@ -23,7 +23,9 @@ export async function GET() {
     .from(schema.zoneTests).where(eq(schema.zoneTests.userId, user.id));
   const survey = await db.select({ disappointment: schema.surveyResponses.disappointment, helps: schema.surveyResponses.helps, missing: schema.surveyResponses.missing, answeredAt: schema.surveyResponses.answeredAt, snoozedUntil: schema.surveyResponses.snoozedUntil })
     .from(schema.surveyResponses).where(eq(schema.surveyResponses.userId, user.id));
-  const body = JSON.stringify({ exportedAt: new Date(), account: { email: user.email, createdAt: user.createdAt, consentHealthAt: user.consentHealthAt }, profile, intervalsConnection: conn ?? null, messages, usage, contacts, sessionFeedback, betaFeedback, survey, zoneTests }, null, 2);
+  const localWorkouts = await db.select({ date: schema.localWorkouts.date, sport: schema.localWorkouts.sport, name: schema.localWorkouts.name, description: schema.localWorkouts.description, durationMinutes: schema.localWorkouts.durationMinutes, doneAt: schema.localWorkouts.doneAt, doneMinutes: schema.localWorkouts.doneMinutes })
+    .from(schema.localWorkouts).where(eq(schema.localWorkouts.userId, user.id));
+  const body = JSON.stringify({ exportedAt: new Date(), account: { email: user.email, createdAt: user.createdAt, consentHealthAt: user.consentHealthAt }, profile, intervalsConnection: conn ?? null, messages, usage, contacts, sessionFeedback, betaFeedback, survey, zoneTests, localWorkouts }, null, 2);
   return new NextResponse(body, {
     headers: { "content-type": "application/json; charset=utf-8", "content-disposition": 'attachment; filename="gritgrove-mes-donnees.json"' },
   });
