@@ -11,6 +11,7 @@ export const users = pgTable("users", {
   lastActiveAt: timestamp("last_active_at", { withTimezone: true }).notNull().defaultNow(),
   lastReminderAt: timestamp("last_reminder_at", { withTimezone: true }),
   remindersEnabled: boolean("reminders_enabled").notNull().default(true),
+  blockedAt: timestamp("blocked_at", { withTimezone: true }),
 });
 
 export const loginTokens = pgTable("login_tokens", {

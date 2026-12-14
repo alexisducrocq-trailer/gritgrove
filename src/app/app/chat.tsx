@@ -73,7 +73,7 @@ export function Chat({ initial, firstName, connected, hasPlan, hasDraft, beginne
       } else {
         setMsgs((m) => m.slice(0, -1));
         setInput(message);
-        setError({ message: data.message ?? "Erreur.", settings: data.error === "quota" || data.error === "bad_key" });
+        setError({ message: data.message ?? "Erreur.", settings: data.error === "quota" || data.error === "bad_key" || data.error === "daily_limit" });
       }
     } catch {
       setMsgs((m) => m.slice(0, -1));
@@ -141,7 +141,7 @@ export function Chat({ initial, firstName, connected, hasPlan, hasDraft, beginne
         ))}
       </div>
       <form className="flex gap-2 border-t border-bark/10 p-3" onSubmit={(e) => { e.preventDefault(); send(input); }}>
-        <textarea ref={field} value={input} onChange={(e) => setInput(e.target.value)} rows={2} placeholder="Écris à ton coach..."
+        <textarea ref={field} value={input} onChange={(e) => setInput(e.target.value)} rows={2} maxLength={1500} placeholder="Écris à ton coach..."
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input); } }}
           className="input min-h-11 resize-none py-2.5" aria-label="Message au coach" />
         <button type="submit" className="btn-primary px-4" disabled={pending || !input.trim()}>Envoyer</button>

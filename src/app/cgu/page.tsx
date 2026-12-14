@@ -21,8 +21,9 @@ export default function Page() {
       </p>
       <h2>Votre compte</h2>
       <p>
-        Vous êtes responsable de l&apos;accès à votre adresse email. Vous pouvez supprimer votre compte à tout moment depuis les réglages. Nous pouvons suspendre
-        un compte en cas d&apos;usage abusif du service.
+        Vous êtes responsable de l&apos;accès à votre adresse email. Vous pouvez supprimer votre compte à tout moment depuis les réglages. Le coach est réservé à
+        l&apos;entraînement sportif : le nombre et la longueur des messages sont limités, et nous pouvons suspendre l&apos;accès au coach en cas d&apos;usage
+        abusif ou étranger à cet objet.
       </p>
       <h2>Responsabilité</h2>
       <p>

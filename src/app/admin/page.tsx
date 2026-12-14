@@ -3,15 +3,12 @@ import { desc, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { Logo } from "@/components/brand";
+import { isAdmin } from "@/lib/admin";
+import { setBlocked } from "./actions";
 
 export const metadata = { title: "Tableau de bord" };
 export const dynamic = "force-dynamic";
 
-function isAdmin(email: string) {
-  const list = [process.env.ADMIN_EMAILS ?? "", process.env.COACH_CONTACT_EMAIL ?? ""].join(",")
-    .split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
-  return list.includes(email.toLowerCase());
-}
 const fmtDate = (d: Date | string | null) => d ? new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" }) : "";
 const weekAgoMs = () => Date.now() - 7 * 86400_000;
 const usd = (micro: number) => `${(micro / 1e6).toFixed(2)} $`;
@@ -22,14 +19,15 @@ export default async function AdminPage() {
 
   // Une ligne par compte, avec ses compteurs d'usage (pas de contenu de conversation ni de donnée de santé).
   const rows = await db.execute<{
-    email: string; created_at: string; last_active_at: string; source: string | null; onboarded: boolean; intervals: boolean;
+    id: string; blocked_at: string | null; msgs24: number; email: string; created_at: string; last_active_at: string; source: string | null; onboarded: boolean; intervals: boolean;
     msgs: number; msgs7: number; accepted: number; feedback: number; spend: number;
   }>(sql`
-    select u.email, u.created_at, u.last_active_at, p.source,
+    select u.id, u.blocked_at, u.email, u.created_at, u.last_active_at, p.source,
       (p.onboarded_at is not null) as onboarded,
       exists(select 1 from intervals_connections c where c.user_id = u.id and c.status = 'ok') as intervals,
       (select count(*)::int from messages m where m.user_id = u.id and m.role = 'user' and m.content not like '[%') as msgs,
       (select count(*)::int from messages m where m.user_id = u.id and m.role = 'user' and m.content not like '[%' and m.created_at > now() - interval '7 days') as msgs7,
+      (select count(*)::int from messages m where m.user_id = u.id and m.role = 'user' and m.created_at > now() - interval '1 day') as msgs24,
       (select count(*)::int from plan_proposals pp where pp.user_id = u.id and pp.status = 'accepted') as accepted,
       (select count(*)::int from session_feedback f where f.user_id = u.id and not f.skipped) as feedback,
       (select coalesce(sum(a.cost_micro_usd), 0)::bigint from ai_usage a where a.user_id = u.id and a.paid_by = 'app') as spend
@@ -76,22 +74,32 @@ export default async function AdminPage() {
 
         <section className="card overflow-x-auto p-0">
           <h2 className="px-5 pt-4 font-display text-lg text-bark">Testeurs</h2>
-          <table className="mt-2 w-full min-w-[720px] text-sm">
+          <table className="mt-2 w-full min-w-[820px] text-sm">
             <thead className="text-left text-xs text-ink/60">
-              <tr>{["Email", "Parcours", "Inscrit", "Dernière visite", "intervals", "Messages (7 j)", "Semaines validées", "Ressentis", "Coût IA"].map((h) => <th key={h} className="px-5 py-2 font-medium">{h}</th>)}</tr>
+              <tr>{["Email", "Parcours", "Inscrit", "Dernière visite", "intervals", "Messages (7 j)", "Semaines validées", "Ressentis", "Coût IA", "Accès"].map((h) => <th key={h} className="px-5 py-2 font-medium">{h}</th>)}</tr>
             </thead>
             <tbody className="divide-y divide-bark/5">
               {users.map((u) => (
-                <tr key={u.email}>
+                <tr key={u.id} className={u.blocked_at ? "bg-peach/20" : undefined}>
                   <td className="px-5 py-2">{u.email}</td>
                   <td className="px-5 py-2">{u.source === "paris" ? "Paris" : u.source === "general" ? "Général" : ""}</td>
                   <td className="px-5 py-2">{fmtDate(u.created_at)}</td>
                   <td className="px-5 py-2">{fmtDate(u.last_active_at)}</td>
                   <td className="px-5 py-2">{u.intervals ? "oui" : u.onboarded ? "non" : "profil à finir"}</td>
-                  <td className="px-5 py-2">{u.msgs} ({u.msgs7})</td>
+                  <td className="px-5 py-2">{u.msgs} ({u.msgs7}){u.msgs24 >= 20 && <span className="ml-1 text-xs text-rust">{u.msgs24} en 24 h</span>}</td>
                   <td className="px-5 py-2">{u.accepted}</td>
                   <td className="px-5 py-2">{u.feedback}</td>
                   <td className="px-5 py-2">{usd(Number(u.spend))}</td>
+                  <td className="px-5 py-2">
+                    {u.id === me.id ? <span className="text-xs text-ink/50">toi</span> : (
+                      <form action={setBlocked} className="flex items-center gap-2">
+                        <input type="hidden" name="userId" value={u.id} />
+                        <input type="hidden" name="block" value={u.blocked_at ? "0" : "1"} />
+                        {u.blocked_at && <span className="text-xs text-rust">bloqué</span>}
+                        <button type="submit" className="rounded-full border border-bark/20 px-3 py-1 text-xs text-bark hover:bg-cream">{u.blocked_at ? "Débloquer" : "Bloquer"}</button>
+                      </form>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

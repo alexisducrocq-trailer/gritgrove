@@ -16,7 +16,7 @@ const HISTORY_MESSAGES = 30;
 
 export type CoachResult =
   | { ok: true; reply: string; proposalChanged: boolean }
-  | { ok: false; error: "quota" | "no_app_key" | "bad_key" | "intervals_expired" | "unavailable"; message: string };
+  | { ok: false; error: "quota" | "no_app_key" | "daily_limit" | "busy" | "bad_key" | "intervals_expired" | "unavailable"; message: string };
 
 export async function askCoach(userId: string, userText: string): Promise<CoachResult> {
   await touchActivity(userId);
@@ -24,9 +24,12 @@ export async function askCoach(userId: string, userText: string): Promise<CoachR
   if ("error" in key) {
     return {
       ok: false, error: key.error,
-      message: key.error === "quota"
-        ? "Le quota offert pendant la bêta est épuisé. Ajoute ta propre clé Anthropic dans les réglages pour continuer."
-        : "Le coach n'est pas encore configuré sur ce serveur.",
+      message: {
+        quota: "Le quota offert pendant la bêta est épuisé. Ajoute ta propre clé Anthropic dans les réglages pour continuer.",
+        daily_limit: "Tu as beaucoup échangé avec le coach ces dernières 24 heures. Il reprend demain, ou dès maintenant si tu ajoutes ta propre clé Anthropic dans les réglages.",
+        busy: "Le coach est très sollicité aujourd'hui pendant la bêta. Réessaie demain, merci de ta patience.",
+        no_app_key: "Le coach n'est pas encore configuré sur ce serveur.",
+      }[key.error],
     };
   }
 
