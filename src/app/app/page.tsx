@@ -12,6 +12,7 @@ import { addDays, dayLabel, fmtMin, isRecent, isSession, loadTraining } from "./
 import { PlanView } from "./plan-view";
 import { Chat } from "./chat";
 import { ProposalCard } from "./proposal";
+import { IntervalsPitchCard } from "@/components/intervals-pitch";
 import { AskButton } from "./ask";
 import { SessionFeedbackCard } from "./session-feedback";
 import { SurveyCard } from "./survey";
@@ -149,13 +150,15 @@ export default async function AppPage() {
           </Link>
 
           {!conn ? (
-            !draft && profile.equipment?.watch === "montre" && (
+            !draft && profile.equipment?.watch === "montre" && (lastAccepted ? (
+              <IntervalsPitchCard watch="montre" oauthReady={oauthReady()} />
+            ) : (
               <div className="card">
                 <p className="font-semibold">Ta montre n&apos;est pas encore reliée</p>
                 <p className="mt-1 text-sm text-ink/75">Pas d&apos;urgence : demande d&apos;abord ta première semaine au coach. On reliera ta montre au moment d&apos;y envoyer tes séances, sans quitter GritGrove.</p>
                 <ConnectDialog label="La relier maintenant" className="btn-ghost mt-3" watch={profile.equipment?.watch ?? "montre"} oauthReady={oauthReady()} />
               </div>
-            )
+            ))
           ) : icuError === "expired" || conn.status === "expired" ? (
             <div className="card border-rust/30 bg-cream">
               <p className="font-semibold text-bark">Connexion intervals.icu expirée</p>
@@ -238,7 +241,7 @@ export default async function AppPage() {
           {draft && (
             <div id="proposition" className="scroll-mt-20">
               <ProposalCard summary={draft.summary} workouts={draft.workouts} removals={draft.removals} connected={Boolean(icu) && !icuError} local={!conn}
-                watch={profile.equipment?.watch ?? "montre"} oauthReady={oauthReady()} />
+                watch={profile.equipment?.watch ?? "montre"} oauthReady={oauthReady()} firstWeek={!lastAccepted} />
             </div>
           )}
 

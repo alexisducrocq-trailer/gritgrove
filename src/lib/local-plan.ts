@@ -3,7 +3,8 @@ import { and, asc, eq, gte, lte } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { db, schema } from "@/db";
 import type { ProposedWorkout } from "@/db/schema";
-import { EXTERNAL_PREFIX, type IcuActivity, type IcuEvent } from "./intervals";
+import { EXTERNAL_PREFIX, IntervalsClient, type IcuActivity, type IcuEvent } from "./intervals";
+import { localToIcuEvents } from "./local-to-icu";
 
 /**
  * Plan gardé dans GritGrove quand intervals.icu n'est pas relié (marche, course sans montre...).
@@ -50,4 +51,21 @@ export async function localPlanText(userId: string, from: string, to: string) {
   const { rows } = await localPlan(userId, from, to);
   if (!rows.length) return "Aucune séance validée pour l'instant.";
   return rows.map((r) => `${r.date} | ${r.sport} | "${r.name}" | ${r.durationMinutes}min | ${r.doneAt ? `faite${r.doneMinutes ? ` (${r.doneMinutes} min)` : ""}` : "pas encore faite"} | external_id ${r.externalId}`).join("\n");
+}
+
+/**
+ * Quand l'athlète relie sa montre après avoir validé des séances dans GritGrove, on envoie dans
+ * intervals.icu celles qui restent à faire (aujourd'hui et après) : elles partent sur la montre et
+ * ne disparaissent pas de l'écran. Même external_id : renvoyer deux fois ne crée pas de doublon.
+ */
+export async function sendLocalPlanToIntervals(userId: string) {
+  const icu = await IntervalsClient.forUser(userId);
+  if (!icu) return 0;
+  // Date du jour à Paris (pas d'import de coach/context, qui importe déjà ce fichier)
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+  const rows = await db.select().from(schema.localWorkouts)
+    .where(and(eq(schema.localWorkouts.userId, userId), gte(schema.localWorkouts.date, today)));
+  const events = localToIcuEvents(rows, today);
+  if (events.length) await icu.upsertEvents(events);
+  return events.length;
 }

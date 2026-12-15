@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { IntervalsClient, saveConnection } from "@/lib/intervals";
+import { sendLocalPlanToIntervals } from "@/lib/local-plan";
 
 export type KeyState = { error?: string };
 
@@ -22,5 +23,6 @@ export async function connectWithApiKey(_p: KeyState, form: FormData): Promise<K
     return { error: "intervals.icu refuse cette clé ou cet identifiant. Recopie-les depuis tes réglages intervals.icu." };
   }
   await saveConnection(user.id, { method: "apikey", athleteId, athleteName: name, secret: parsed.data.apiKey });
+  await sendLocalPlanToIntervals(user.id).catch((e) => console.error("Envoi du plan local vers intervals.icu", e));
   redirect("/app?bienvenue=1");
 }
