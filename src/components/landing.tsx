@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Logo, Footer } from "@/components/brand";
 import { getCurrentUser } from "@/lib/auth";
 import Image from "next/image";
+import { PhoneShowcase } from "@/components/phone-3d";
 
 export const RACE_DATE = "2027-04-04";
 
@@ -41,7 +42,7 @@ export async function Landing({ parcours }: { parcours: Parcours }) {
       </header>
 
       <main className="flex-1">
-        <section className="mx-auto grid max-w-5xl items-center gap-10 px-5 pt-10 md:grid-cols-[3fr_2fr] md:pt-20">
+        <section className="mx-auto grid max-w-5xl items-center gap-6 overflow-x-clip px-5 pt-10 md:grid-cols-[1fr_1fr] md:gap-10 md:pt-16 lg:grid-cols-[5fr_4fr]">
           <div className="text-center md:text-left">
             <p className="inline-block rounded-full bg-cream px-3 py-1.5 text-xs font-semibold text-bark sm:text-sm">
               {paris ? `Marathon de Paris, 4 avril 2027 : plus que ${weeks} semaines` : "Bêta gratuite · données hébergées en France"}
@@ -58,7 +59,7 @@ export async function Landing({ parcours }: { parcours: Parcours }) {
               <span className="text-sm text-muted">Gratuit pendant la bêta. Trois questions, puis ta première semaine.</span>
             </div>
           </div>
-          <PhoneMock />
+          <PhoneShowcase />
         </section>
 
         <section className="mx-auto max-w-5xl px-5 py-16 md:py-24">
@@ -139,45 +140,6 @@ export async function Landing({ parcours }: { parcours: Parcours }) {
         </section>
       </main>
       <Footer />
-    </div>
-  );
-}
-
-/** Aperçu de l'écran « Aujourd'hui » dans un téléphone, pour montrer l'app dès la page d'accueil. */
-function PhoneMock() {
-  const week = ["done", "rest", "plan", "rest", "plan", "rest", "plan"];
-  return (
-    <div className="relative mx-auto h-[440px] w-full max-w-[340px] overflow-hidden md:h-[520px]" aria-hidden="true">
-      <div className="absolute top-20 left-1/2 h-[320px] w-[320px] -translate-x-1/2 rounded-full bg-peach/35" />
-      <div className="absolute top-0 left-1/2 w-[250px] -translate-x-1/2 rounded-[40px] bg-night p-2.5 shadow-2xl">
-        <div className="flex h-[500px] flex-col gap-2.5 overflow-hidden rounded-[32px] bg-paper px-3.5 pt-8">
-          <div className="flex items-baseline justify-between"><span className="title-cd text-2xl">Semi de Lille</span><span className="title-cd text-2xl text-rust">J-83</span></div>
-          <div className="h-1 rounded-full bg-line"><div className="h-1 w-1/4 rounded-full bg-rust" /></div>
-          <div className="flex items-end gap-1.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cream"><Image src="/gritgrove-mark.svg" alt="" width={20} height={14} /></span>
-            <span className="rounded-xl rounded-bl-sm border border-line bg-white px-2.5 py-1.5 text-[10px] leading-snug">Belle semaine, 3 séances sur 3. Aujourd&apos;hui on court tranquille.</span>
-          </div>
-          <div className="space-y-2 rounded-2xl bg-night p-3 text-white">
-            <span className="inline-block rounded-full bg-peach px-2 py-0.5 text-[8px] font-bold text-night">AUJOURD&apos;HUI</span>
-            <p className="title-cd text-[22px]">Footing en endurance</p>
-            <p className="title-cd text-base">45 min · facile</p>
-            <p className="rounded-full bg-rust py-2 text-center text-[10px] font-bold">Voir le détail</p>
-          </div>
-          <div className="rounded-xl border border-line bg-white p-2.5">
-            <p className="title-cd text-sm">Ta semaine</p>
-            <div className="mt-2 flex justify-between">
-              {week.map((w, i) => (
-                <span key={i} className={`h-6 w-6 rounded-full ${w === "done" ? "bg-rust" : w === "plan" ? "bg-cream" : "border border-dashed border-line"}`} />
-              ))}
-            </div>
-          </div>
-          <div className="rounded-xl border border-line bg-white p-2.5">
-            <p className="title-cd text-sm">Ta forme</p>
-            <p className="mt-1 text-[10px] font-semibold">Tu encaisses bien, c&apos;est voulu.</p>
-            <div className="mt-1.5 h-1.5 rounded-full bg-[linear-gradient(90deg,#8C2E13,#C65E33_40%,#F2A16D_70%,#FDECDA)]" />
-          </div>
-        </div>
-      </div>
     </div>
   );
 }
