@@ -3,6 +3,7 @@ import { useState, useTransition } from "react";
 import type { ProposedWorkout } from "@/db/schema";
 import { CoachAvatar } from "@/components/avatar";
 import { ConnectDialog } from "@/components/connect-dialog";
+import { IntervalsGains } from "@/components/intervals-pitch";
 import { acceptProposal, discardProposal, removeProposedWorkout } from "./actions";
 import { useAskCoach } from "./ask";
 import { SPORT_LABEL } from "@/lib/sports";
@@ -14,7 +15,7 @@ function fmtMin(m: number) {
   return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : `${m} min`;
 }
 
-export function ProposalCard({ summary, workouts, removals, connected, watch = "montre", oauthReady = true, local = false }: {
+export function ProposalCard({ summary, workouts, removals, connected, watch = "montre", oauthReady = true, local = false, firstWeek = false }: {
   summary: string;
   workouts: ProposedWorkout[];
   removals: { event_id: number; label: string }[];
@@ -23,11 +24,15 @@ export function ProposalCard({ summary, workouts, removals, connected, watch = "
   oauthReady?: boolean;
   /** Pas de compte intervals.icu : on peut valider en gardant les séances dans GritGrove. */
   local?: boolean;
+  /** Aucune proposition validée jusqu'ici : on valide d'abord, on propose de relier la montre ensuite. */
+  firstWeek?: boolean;
 }) {
   const [pending, start] = useTransition();
   const askCoach = useAskCoach();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const total = workouts.reduce((a, w) => a + w.duration_minutes, 0);
+  // Après la première semaine, chaque nouvelle proposition met en avant ce que la montre reliée apporte.
+  const pitch = !connected && local && watch === "montre" && !firstWeek;
 
   function accept() {
     setMessage(null);
@@ -85,12 +90,13 @@ export function ProposalCard({ summary, workouts, removals, connected, watch = "
 
       <div className="space-y-3 border-t border-bark/10 px-5 py-4">
         {message && <p className={`text-sm ${message.ok ? "text-bark" : "text-rust-dark"}`}>{message.text}</p>}
+        {pitch && <IntervalsGains already />}
         <div className="flex flex-wrap gap-2">
           {connected ? (
             <button type="button" className="btn-primary" disabled={pending} onClick={accept}>
               {pending ? "Envoi..." : "Valider et envoyer sur ma montre"}
             </button>
-          ) : local && watch !== "montre" ? (
+          ) : local && (watch !== "montre" || firstWeek) ? (
             <button type="button" className="btn-primary" disabled={pending} onClick={accept}>
               {pending ? "Validation..." : "Valider ma semaine"}
             </button>
@@ -99,10 +105,15 @@ export function ProposalCard({ summary, workouts, removals, connected, watch = "
           )}
           <button type="button" className="btn-ghost" onClick={() => askCoach("J'aimerais ajuster ta proposition : ")}>Demander un ajustement</button>
         </div>
-        {!connected && local && watch === "montre" && (
-          <p className="text-xs text-ink/60">Pour que ces séances arrivent sur ta montre, on relie ton compte intervals.icu sans quitter GritGrove.{" "}
-            <button type="button" disabled={pending} onClick={accept} className="font-semibold text-rust-dark underline">Ou valider sans montre pour l&apos;instant</button>
+        {pitch && (
+          <p className="text-xs text-ink/60">
+            <button type="button" disabled={pending} onClick={accept} className="font-semibold text-rust-dark underline">Valider sans montre pour l&apos;instant</button>
           </p>
+        )}
+        {!connected && local && watch === "montre" && firstWeek && (
+          <div className="text-xs text-ink/60">Commence par valider ta semaine. Ensuite, on relie ta montre pour que tes séances s&apos;y chargent toutes seules.{" "}
+            <ConnectDialog label="Ou la relier tout de suite" className="font-semibold text-rust-dark underline" watch={watch} oauthReady={oauthReady} onConnected={accept} />
+          </div>
         )}
         {!connected && local && watch !== "montre" && (
           <p className="text-xs text-ink/60">Tes séances restent dans GritGrove : tu les coches quand elles sont faites. Une montre plus tard ? Tu pourras la relier depuis les réglages.</p>

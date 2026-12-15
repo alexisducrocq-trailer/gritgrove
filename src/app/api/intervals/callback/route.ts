@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { getCurrentUser } from "@/lib/auth";
 import { exchangeOAuthCode, saveConnection } from "@/lib/intervals";
 import { APP_URL } from "@/lib/env";
+import { sendLocalPlanToIntervals } from "@/lib/local-plan";
 
 export async function GET(req: NextRequest) {
   const user = await getCurrentUser();
@@ -31,5 +32,7 @@ export async function GET(req: NextRequest) {
     console.error("OAuth intervals.icu", e);
     return fail("echange");
   }
+  // Séances déjà validées dans GritGrove : elles partent sur la montre. En cas d'échec, la connexion reste faite.
+  await sendLocalPlanToIntervals(user.id).catch((e) => console.error("Envoi du plan local vers intervals.icu", e));
   return NextResponse.redirect(popup ? `${APP_URL}/connecter/termine?ok=1` : `${APP_URL}/app?bienvenue=1`);
 }
