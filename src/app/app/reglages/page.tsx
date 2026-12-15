@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { appSpendUsd, FREE_QUOTA_USD } from "@/lib/coach/billing";
 import { AppHeader } from "../nav";
 import { AnthropicKeyForm } from "./key-form";
+import { PasswordForm } from "./password-form";
 import { removeAnthropicKey, disconnectIntervals, withdrawConsent, clearConversation, deleteAccount, signOut, setReminders } from "./actions";
 
 export const metadata = { title: "Réglages" };
@@ -43,6 +44,16 @@ export default async function ReglagesPage({ searchParams }: PageProps<"/app/reg
           <p className="mt-1 text-sm text-ink/70">{user.email}</p>
           <p className="mt-1 text-sm text-ink/70">Objectif, disponibilités, matériel : modifiables à tout moment.</p>
           <Link href="/onboarding" className="btn-ghost mt-3">Modifier mon profil</Link>
+        </section>
+
+        <section className="card">
+          <h2 className="font-semibold text-bark">Mot de passe</h2>
+          <p className="mt-1 text-sm text-ink/70">
+            {user.passwordHash
+              ? "Tu te connectes avec ton email et ton mot de passe. Le lien par email reste possible en secours."
+              : "Tu te connectes aujourd'hui par un lien envoyé par email. Choisis un mot de passe pour te connecter directement."}
+          </p>
+          <PasswordForm hasPassword={Boolean(user.passwordHash)} />
         </section>
 
         <section className="card">

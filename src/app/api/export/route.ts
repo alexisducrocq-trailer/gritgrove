@@ -25,7 +25,7 @@ export async function GET() {
     .from(schema.surveyResponses).where(eq(schema.surveyResponses.userId, user.id));
   const localWorkouts = await db.select({ date: schema.localWorkouts.date, sport: schema.localWorkouts.sport, name: schema.localWorkouts.name, description: schema.localWorkouts.description, durationMinutes: schema.localWorkouts.durationMinutes, doneAt: schema.localWorkouts.doneAt, doneMinutes: schema.localWorkouts.doneMinutes })
     .from(schema.localWorkouts).where(eq(schema.localWorkouts.userId, user.id));
-  const body = JSON.stringify({ exportedAt: new Date(), account: { email: user.email, createdAt: user.createdAt, consentHealthAt: user.consentHealthAt }, profile, intervalsConnection: conn ?? null, messages, usage, contacts, sessionFeedback, betaFeedback, survey, zoneTests, localWorkouts }, null, 2);
+  const body = JSON.stringify({ exportedAt: new Date(), account: { email: user.email, createdAt: user.createdAt, consentHealthAt: user.consentHealthAt, passwordSet: Boolean(user.passwordHash), passwordUpdatedAt: user.passwordUpdatedAt }, profile, intervalsConnection: conn ?? null, messages, usage, contacts, sessionFeedback, betaFeedback, survey, zoneTests, localWorkouts }, null, 2);
   return new NextResponse(body, {
     headers: { "content-type": "application/json; charset=utf-8", "content-disposition": 'attachment; filename="gritgrove-mes-donnees.json"' },
   });

@@ -5,7 +5,7 @@ export const metadata = { title: "Politique de confidentialité" };
 export default function Page() {
   const contact = process.env.LEGAL_CONTACT_EMAIL ?? "[EMAIL DE CONTACT À COMPLÉTER]";
   return (
-    <LegalLayout title="Politique de confidentialité" updated="3 décembre 2026">
+    <LegalLayout title="Politique de confidentialité" updated="15 décembre 2026">
       <p>Cette page explique quelles données GritGrove utilise, pourquoi, où elles sont stockées et comment exercer vos droits.</p>
 
       <h2>Responsable du traitement</h2>
@@ -13,7 +13,7 @@ export default function Page() {
 
       <h2>Données traitées</h2>
       <ul>
-        <li>Compte : adresse email, date d&apos;inscription.</li>
+        <li>Compte : adresse email, date d&apos;inscription et, si vous en choisissez un, votre mot de passe sous forme d&apos;empreinte (scrypt) : nous ne connaissons jamais le mot de passe lui-même. Nous gardons aussi la date de son dernier changement et le nombre d&apos;essais de connexion manqués, pour bloquer les tentatives répétées.</li>
         <li>Profil : prénom (facultatif), sport pratiqué, objectif de course (nom, date, distance, dénivelé, chrono visé), niveau, disponibilités, matériel, contraintes que vous indiquez, notes retenues par le coach.</li>
         <li>Données d&apos;entraînement et de santé lues sur intervals.icu avec votre accord : activités (durée, distance, dénivelé, charge, fréquence cardiaque, puissance), forme (fréquence cardiaque au repos, variabilité cardiaque, sommeil, ressenti), seuils et zones d&apos;entraînement (fréquence cardiaque seuil et maximale, allure seuil, puissance seuil), calendrier. Ces données sont lues au moment où le coach en a besoin et ne sont pas copiées dans notre base.</li>
         <li>Conversation avec le coach, propositions de séances en attente ou validées, et volume d&apos;utilisation du service.</li>
@@ -30,7 +30,7 @@ export default function Page() {
       <ul>
         <li>Fournir le service de coaching (exécution du contrat).</li>
         <li>Analyser vos données de santé et d&apos;entraînement pour construire vos séances : votre consentement explicite, recueilli à l&apos;inscription et retirable à tout moment dans les réglages.</li>
-        <li>Vous envoyer les liens de connexion et répondre à vos demandes (exécution du contrat).</li>
+        <li>Vous permettre de vous connecter, vous envoyer les liens de connexion, de confirmation d&apos;adresse et de nouveau mot de passe, et répondre à vos demandes (exécution du contrat).</li>
         <li>Vous envoyer au plus un email de rappel par semaine, le vendredi, si vous n&apos;êtes pas venu dans l&apos;app depuis le vendredi précédent (intérêt légitime à vous accompagner dans votre préparation). Vous pouvez désactiver ces rappels dans les réglages.</li>
       </ul>
       <p>
@@ -42,7 +42,7 @@ export default function Page() {
       <h2>Sous-traitants et lieux de traitement</h2>
       <ul>
         <li>Clever Cloud (France) : hébergement de l&apos;application et de la base de données.</li>
-        <li>Brevo (France) : envoi des emails de connexion et de rappel.</li>
+        <li>Brevo (France) : envoi des emails de connexion, de confirmation d&apos;adresse, de nouveau mot de passe et de rappel.</li>
         <li>
           Anthropic PBC (États-Unis) : le modèle d&apos;IA Claude analyse le résumé de vos données transmis à chaque échange avec le coach. Ce transfert hors
           de l&apos;Union européenne repose sur les garanties prévues par Anthropic (Data Privacy Framework et clauses contractuelles types). Anthropic
@@ -54,7 +54,7 @@ export default function Page() {
       <h2>Durées de conservation</h2>
       <ul>
         <li>Compte, profil et conversation : tant que le compte existe. Un compte inactif depuis 24 mois est supprimé après un email d&apos;avertissement.</li>
-        <li>Liens de connexion : 20 minutes. Sessions : 30 jours.</li>
+        <li>Liens de connexion : 20 minutes. Liens de nouveau mot de passe : 1 heure. Liens de confirmation d&apos;adresse : 24 heures. Sessions : 30 jours. Empreinte du mot de passe : tant que le compte existe.</li>
         <li>La suppression du compte efface immédiatement toutes ces données de notre base. Les sauvegardes sont écrasées sous 30 jours.</li>
       </ul>
 
@@ -66,7 +66,7 @@ export default function Page() {
       </p>
 
       <h2>Sécurité</h2>
-      <p>Connexions chiffrées (HTTPS), secrets chiffrés en base, connexion sans mot de passe, accès aux données limité au strict nécessaire.</p>
+      <p>Connexions chiffrées (HTTPS), secrets chiffrés en base, mots de passe conservés uniquement sous forme d&apos;empreinte, blocage temporaire après 10 essais manqués, déconnexion des autres appareils à chaque changement de mot de passe, accès aux données limité au strict nécessaire.</p>
     </LegalLayout>
   );
 }

@@ -4,8 +4,9 @@ import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import Anthropic from "@anthropic-ai/sdk";
 import { db, schema } from "@/db";
-import { requireUser, logout } from "@/lib/auth";
+import { requireUser, logout, openSession, setPassword } from "@/lib/auth";
 import { encrypt } from "@/lib/crypto";
+import { passwordProblem, verifyPassword } from "@/lib/password";
 
 export type KeyState = { error?: string; ok?: boolean };
 
@@ -69,4 +70,21 @@ export async function setReminders(form: FormData) {
   const user = await requireUser();
   await db.update(schema.users).set({ remindersEnabled: form.get("enabled") === "1" }).where(eq(schema.users.id, user.id));
   revalidatePath("/app/reglages");
+}
+
+export type PasswordState = { error?: string; ok?: boolean };
+
+export async function changeMyPassword(_p: PasswordState, form: FormData): Promise<PasswordState> {
+  const user = await requireUser();
+  const password = String(form.get("password") ?? "");
+  if (user.passwordHash) {
+    const current = String(form.get("current") ?? "").slice(0, 200);
+    if (!current || !(await verifyPassword(current, user.passwordHash))) return { error: "Ton mot de passe actuel n'est pas le bon." };
+  }
+  const problem = passwordProblem(password);
+  if (problem) return { error: problem };
+  await setPassword(user.id, password); // ferme toutes les sessions
+  await openSession(user.id); // puis rouvre celle de cet appareil
+  revalidatePath("/app/reglages");
+  return { ok: true };
 }

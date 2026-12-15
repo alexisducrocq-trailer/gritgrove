@@ -12,6 +12,11 @@ export const users = pgTable("users", {
   lastReminderAt: timestamp("last_reminder_at", { withTimezone: true }),
   remindersEnabled: boolean("reminders_enabled").notNull().default(true),
   blockedAt: timestamp("blocked_at", { withTimezone: true }),
+  // Empreinte scrypt du mot de passe (jamais le mot de passe en clair). Null : connexion par lien email uniquement.
+  passwordHash: text("password_hash"),
+  passwordUpdatedAt: timestamp("password_updated_at", { withTimezone: true }),
+  failedLogins: integer("failed_logins").notNull().default(0),
+  loginLockedUntil: timestamp("login_locked_until", { withTimezone: true }),
 });
 
 export const loginTokens = pgTable("login_tokens", {
@@ -20,6 +25,10 @@ export const loginTokens = pgTable("login_tokens", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   usedAt: timestamp("used_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  // connexion (lien magique), inscription (confirme l'email puis crée le compte), reinitialisation (mot de passe oublié)
+  purpose: text("purpose").$type<"connexion" | "inscription" | "reinitialisation">().notNull().default("connexion"),
+  // Inscription seulement : empreinte du mot de passe choisi, appliquée quand l'email est confirmé.
+  pendingPasswordHash: text("pending_password_hash"),
 }, (t) => [index("login_tokens_email_idx").on(t.email)]);
 
 export const sessions = pgTable("sessions", {
