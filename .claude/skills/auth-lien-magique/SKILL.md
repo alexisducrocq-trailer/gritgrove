@@ -47,3 +47,15 @@ await fetch("https://api.brevo.com/v3/smtp/email", {
 - En développement sans `BREVO_API_KEY`, écrire le lien dans la console au lieu d'envoyer.
 - Configurer SPF, DKIM et DMARC du domaine d'envoi dans Brevo, sinon les liens arrivent en spam.
 - Plan gratuit Brevo : 300 emails par jour, suffisant pour une bêta.
+
+## Option mot de passe (ajoutée dans GritGrove le 15 déc. 2026)
+
+Quand les utilisateurs trouvent pénible de passer par leur boîte mail à chaque connexion, ajouter un mot de passe en gardant le lien magique en secours.
+
+- Empreinte avec `crypto.scrypt` de Node (N=2^15, r=8, p=3 : réglage OWASP à 32 Mo, sel de 16 octets), format `scrypt$N$r$p$sel$empreinte`, comparaison `timingSafeEqual`. Aucune dépendance.
+- `users` : `password_hash` (null = lien email seulement), `password_updated_at`, `failed_logins`, `login_locked_until` (10 échecs : blocage 15 min).
+- `login_tokens.purpose` : `connexion`, `inscription` (porte l'empreinte du mot de passe choisi, le compte n'est créé qu'au clic sur le lien de confirmation), `reinitialisation` (1 h, page `/auth/mot-de-passe`, consommé seulement au POST).
+- Ne jamais révéler à l'écran si une adresse a un compte : même message pour tout le monde, et pour une inscription sur une adresse existante, envoyer un email « tu as déjà un compte » avec un lien de réinitialisation.
+- Adresse inconnue à la connexion : calculer quand même une empreinte factice, pour que le temps de réponse ne trahisse rien.
+- Changement ou réinitialisation du mot de passe : supprimer toutes les sessions du compte, puis rouvrir celle de l'appareil courant.
+- Les comptes existants n'ont pas de mot de passe : ils passent par « Mot de passe oublié » ou par les réglages.

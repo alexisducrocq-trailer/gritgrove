@@ -6,7 +6,10 @@ const checks = [
   // Pages publiques : elles doivent s'afficher.
   { path: "/", status: 200, text: "GritGrove" },
   { path: "/paris", status: 200 },
-  { path: "/connexion", status: 200 },
+  { path: "/connexion", status: 200, text: "Mot de passe oublié" },
+  { path: "/inscription", status: 200, text: "Créer mon compte" },
+  { path: "/mot-de-passe-oublie", status: 200 },
+  { path: "/auth/mot-de-passe?token=x", status: 200 },
   { path: "/confidentialite", status: 200 },
   { path: "/cgu", status: 200 },
   { path: "/mentions-legales", status: 200 },

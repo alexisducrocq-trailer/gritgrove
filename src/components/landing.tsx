@@ -17,7 +17,7 @@ export async function Landing({ parcours }: { parcours: Parcours }) {
   const weeks = weeksUntilRace();
   const paris = parcours === "paris";
   const cta = user ? { href: "/app", label: "Ouvrir mon coach" }
-    : { href: `/connexion?parcours=${parcours}`, label: paris ? "Commencer ma préparation" : "Créer mon programme" };
+    : { href: `/inscription?parcours=${parcours}`, label: paris ? "Commencer ma préparation" : "Créer mon programme" };
 
   const steps = [
     { n: "01", t: "Aujourd'hui", d: "Ta séance du jour, ton objectif et ta forme, résumés en une phrase. Pas besoin d'être expert pour comprendre où tu en es." },
@@ -33,7 +33,7 @@ export async function Landing({ parcours }: { parcours: Parcours }) {
           <Logo />
           <div className="flex items-center gap-2">
             {!user && <Link href="/connexion" className="hidden px-3 text-sm font-semibold sm:inline">Se connecter</Link>}
-            <Link href={user ? "/app" : `/connexion?parcours=${parcours}`} className="rounded-full bg-night px-4 py-2.5 text-sm font-bold text-white">
+            <Link href={user ? "/app" : `/inscription?parcours=${parcours}`} className="rounded-full bg-night px-4 py-2.5 text-sm font-bold text-white">
               {user ? "Mon espace" : "Essayer"}
             </Link>
           </div>

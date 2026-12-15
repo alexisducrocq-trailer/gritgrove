@@ -2,7 +2,7 @@
 
 | Traitement | Finalité | Données | Base légale | Durée | Destinataires |
 |---|---|---|---|---|---|
-| Comptes | Accès au service | email, dates | Contrat | Vie du compte, 24 mois d'inactivité | Clever Cloud (FR), Brevo (FR) |
+| Comptes | Accès au service, connexion par mot de passe ou par lien email | email, dates, empreinte scrypt du mot de passe (facultatif), date du dernier changement, compteur d'essais manqués et blocage temporaire, jetons de lien (connexion 20 min, nouveau mot de passe 1 h, confirmation d'adresse 24 h, stockés hachés) | Contrat | Vie du compte, 24 mois d'inactivité | Clever Cloud (FR), Brevo (FR) |
 | Profil | Personnaliser le coaching | prénom, objectif (course, date, distance, dénivelé, chrono visé), niveau, disponibilités, matériel, notes du coach | Contrat | Vie du compte | Clever Cloud (FR), Anthropic (US) |
 | Données d'entraînement et de santé | Analyse et planification | activités, FC, HRV, sommeil, ressenti, seuils et zones (lus à la volée sur intervals.icu, non stockés) | Consentement explicite (art. 9.2.a) | Non conservées | Anthropic (US, DPF/CCT) |
 | Conversation | Continuité du coaching | messages | Contrat | Vie du compte | Clever Cloud (FR), Anthropic (US) |
@@ -18,3 +18,5 @@
 | Point hebdo d'usage | Piloter la bêta | compteurs agrégés, avis et réponses au questionnaire de la semaine, testeurs désignés par un code court (ni email, ni conversation, ni donnée de santé) | Intérêt légitime | Email conservé dans la boîte de l'éditeur | Clever Cloud (FR), Brevo (FR), Alexis (email), Anthropic (US) pour la synthèse hebdomadaire |
 
 Note (14 déc. 2026) : les agents d'amélioration continue (testeur et veille, voir `docs/agents/`) n'utilisent qu'un compte de démo fictif, recréé à chaque passage puis supprimé, et ne lisent aucune donnée de testeur. Leurs suggestions sont des tickets sans donnée personnelle (pas de compte rattaché). Aucun nouveau traitement de données personnelles.
+
+Note (15 déc. 2026) : ajout de la connexion par mot de passe. Le mot de passe n'est jamais stocké en clair (empreinte scrypt). Après 10 essais manqués, le compte est bloqué 15 minutes. Changer de mot de passe ferme les sessions des autres appareils. Le lien de connexion par email reste disponible.

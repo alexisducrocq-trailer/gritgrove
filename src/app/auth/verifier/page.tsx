@@ -1,8 +1,6 @@
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
 import { Logo } from "@/components/brand";
-import { consumeLoginToken } from "@/lib/auth";
-import { db, schema } from "@/db";
+import { consumeLoginToken, homeAfterLogin } from "@/lib/auth";
 
 export const metadata = { title: "Connexion" };
 
@@ -11,8 +9,7 @@ async function confirm(form: FormData) {
   const token = String(form.get("token") ?? "");
   const userId = token ? await consumeLoginToken(token) : null;
   if (!userId) redirect("/auth/verifier?erreur=1");
-  const [p] = await db.select({ done: schema.profiles.onboardedAt }).from(schema.profiles).where(eq(schema.profiles.userId, userId));
-  redirect(p?.done ? "/app" : "/onboarding");
+  redirect(await homeAfterLogin(userId));
 }
 
 // Le jeton n'est consommé qu'au clic (POST) : les antivirus de messagerie qui ouvrent les liens ne le brûlent pas.
@@ -26,13 +23,13 @@ export default async function VerifierPage({ searchParams }: PageProps<"/auth/ve
       {error || !token ? (
         <div className="card">
           <h1 className="font-display text-2xl text-bark">Lien expiré ou déjà utilisé</h1>
-          <p className="mt-2 text-ink/75">Demande un nouveau lien, il arrive en quelques secondes.</p>
-          <a href="/connexion" className="btn-primary mt-6 w-full">Recevoir un nouveau lien</a>
+          <p className="mt-2 text-ink/75">Si tu as déjà confirmé ton adresse, connecte-toi avec ton mot de passe. Sinon, demande un nouveau lien depuis la page de connexion.</p>
+          <a href="/connexion" className="btn-primary mt-6 w-full">Aller à la connexion</a>
         </div>
       ) : (
         <form action={confirm} className="card">
           <h1 className="font-display text-2xl text-bark">Prêt à te connecter</h1>
-          <p className="mt-2 text-ink/75">Un clic pour ouvrir ton espace GritGrove sur cet appareil.</p>
+          <p className="mt-2 text-ink/75">Un clic pour confirmer et ouvrir ton espace GritGrove sur cet appareil.</p>
           <input type="hidden" name="token" value={token} />
           <button type="submit" className="btn-primary mt-6 w-full">Me connecter</button>
         </form>
