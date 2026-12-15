@@ -13,5 +13,7 @@ export default defineConfig({
     include: ["tests/**/*.test.ts"],
     environment: "node",
     fileParallelism: false,
+    // Les tests de connexion calculent beaucoup d'empreintes scrypt (lentes exprès) : marge pour les machines de GitHub.
+    testTimeout: 20_000,
   },
 });

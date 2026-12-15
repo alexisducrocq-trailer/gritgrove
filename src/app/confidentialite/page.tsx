@@ -13,7 +13,7 @@ export default function Page() {
 
       <h2>Données traitées</h2>
       <ul>
-        <li>Compte : adresse email, date d&apos;inscription et, si vous en choisissez un, votre mot de passe sous forme d&apos;empreinte (scrypt) : nous ne connaissons jamais le mot de passe lui-même. Nous gardons aussi la date de son dernier changement et le nombre d&apos;essais de connexion manqués, pour bloquer les tentatives répétées.</li>
+        <li>Compte : adresse email, date d&apos;inscription et, si vous en choisissez un, votre mot de passe sous forme d&apos;empreinte (scrypt) : nous ne connaissons jamais le mot de passe lui-même. Pour bloquer les tentatives répétées, nous comptons les essais de connexion manqués et les emails de connexion envoyés par adresse (sous forme d&apos;empreinte, gardés 24 heures au plus), et les essais par adresse IP (gardés une heure au plus). Nous ne conservons pas l&apos;adresse IP ni le navigateur avec votre session.</li>
         <li>Profil : prénom (facultatif), sport pratiqué, objectif de course (nom, date, distance, dénivelé, chrono visé), niveau, disponibilités, matériel, contraintes que vous indiquez, notes retenues par le coach.</li>
         <li>Données d&apos;entraînement et de santé lues sur intervals.icu avec votre accord : activités (durée, distance, dénivelé, charge, fréquence cardiaque, puissance), forme (fréquence cardiaque au repos, variabilité cardiaque, sommeil, ressenti), seuils et zones d&apos;entraînement (fréquence cardiaque seuil et maximale, allure seuil, puissance seuil), calendrier. Ces données sont lues au moment où le coach en a besoin et ne sont pas copiées dans notre base.</li>
         <li>Conversation avec le coach, propositions de séances en attente ou validées, et volume d&apos;utilisation du service.</li>
@@ -54,7 +54,7 @@ export default function Page() {
       <h2>Durées de conservation</h2>
       <ul>
         <li>Compte, profil et conversation : tant que le compte existe. Un compte inactif depuis 24 mois est supprimé après un email d&apos;avertissement.</li>
-        <li>Liens de connexion : 20 minutes. Liens de nouveau mot de passe : 1 heure. Liens de confirmation d&apos;adresse : 24 heures. Sessions : 30 jours. Empreinte du mot de passe : tant que le compte existe.</li>
+        <li>Liens de connexion : 20 minutes. Liens de nouveau mot de passe : 1 heure. Liens de confirmation d&apos;adresse : 24 heures. Sessions : 30 jours. Compteurs d&apos;essais par adresse IP : 1 heure. Compteurs d&apos;essais et d&apos;emails par adresse email : 24 heures. Empreinte du mot de passe : tant que le compte existe.</li>
         <li>La suppression du compte efface immédiatement toutes ces données de notre base. Les sauvegardes sont écrasées sous 30 jours.</li>
       </ul>
 

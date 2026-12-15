@@ -2,7 +2,61 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { PasswordField } from "@/components/password-field";
-import { forgotPassword, sendLink, signIn, signUp, type LoginState } from "./actions";
+import { authClient, authErrorMessage } from "@/lib/auth-client";
+import { rememberParcours } from "./actions";
+
+// email : renvoyé en cas d'erreur pour que le champ reste rempli (React vide le formulaire après chaque envoi).
+export type LoginState = { status: "idle" | "sent" | "error"; message?: string; email?: string };
+
+const BAD_EMAIL = "Cette adresse email ne semble pas valide.";
+const SEND_FAILED = "L'envoi a échoué. Réessaie dans un instant.";
+const field = (form: FormData, name: string) => String(form.get(name) ?? "");
+const looksLikeEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) && s.length <= 200;
+
+/** Connexion avec email et mot de passe. */
+async function signIn(_prev: LoginState, form: FormData): Promise<LoginState> {
+  const email = field(form, "email").trim().slice(0, 200);
+  const password = field(form, "password").slice(0, 200);
+  if (!looksLikeEmail(email)) return { status: "error", message: BAD_EMAIL, email };
+  if (!password) return { status: "error", message: "Tape ton mot de passe.", email };
+  await rememberParcours(field(form, "parcours"));
+  const { error } = await authClient.signIn.email({ email, password, callbackURL: "/auth/suite" });
+  if (error) return { status: "error", message: authErrorMessage(error), email };
+  // Rechargement complet voulu : les pages serveur relisent le nouveau cookie de session.
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+  window.location.assign("/auth/suite");
+  return { status: "idle", email };
+}
+
+/** Connexion sans mot de passe : lien envoyé par email. */
+async function sendLink(_prev: LoginState, form: FormData): Promise<LoginState> {
+  const email = field(form, "email").trim();
+  if (!looksLikeEmail(email)) return { status: "error", message: BAD_EMAIL };
+  await rememberParcours(field(form, "parcours"));
+  const { error } = await authClient.signIn.magicLink({ email, callbackURL: "/auth/suite" });
+  if (error) return { status: "error", message: error.status === 429 ? authErrorMessage(error) : SEND_FAILED };
+  return { status: "sent" };
+}
+
+/** Création de compte : email et mot de passe, puis confirmation de l'adresse par email. */
+async function signUp(_prev: LoginState, form: FormData): Promise<LoginState> {
+  const email = field(form, "email").trim().slice(0, 200);
+  const password = field(form, "password");
+  if (!looksLikeEmail(email)) return { status: "error", message: BAD_EMAIL, email };
+  await rememberParcours(field(form, "parcours"));
+  const { error } = await authClient.signUp.email({ email, password, name: "" });
+  if (error) return { status: "error", message: authErrorMessage(error), email };
+  return { status: "sent" };
+}
+
+/** Mot de passe oublié : lien de réinitialisation par email. */
+async function forgotPassword(_prev: LoginState, form: FormData): Promise<LoginState> {
+  const email = field(form, "email").trim();
+  if (!looksLikeEmail(email)) return { status: "error", message: BAD_EMAIL };
+  const { error } = await authClient.requestPasswordReset({ email });
+  if (error) return { status: "error", message: error.status === 429 ? authErrorMessage(error) : SEND_FAILED };
+  return { status: "sent" };
+}
 
 function Sent({ title, children }: { title: string; children: React.ReactNode }) {
   return (

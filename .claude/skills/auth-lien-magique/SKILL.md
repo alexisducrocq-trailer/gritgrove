@@ -5,6 +5,8 @@ description: Ajouter des comptes utilisateurs par lien magique email (sans mot d
 
 # Authentification par lien magique
 
+> Depuis le 15 déc. 2026, GritGrove ne fait plus sa connexion à la main : elle passe par **Better Auth** (voir la dernière section). Les sections suivantes décrivent l'ancienne version maison, utile pour comprendre les choix.
+
 Pourquoi : pas de mot de passe à stocker ni à réinitialiser, inscription et connexion sont le même écran. Suffisant pour une bêta grand public.
 
 ## Modèle de données (Drizzle)
@@ -59,3 +61,17 @@ Quand les utilisateurs trouvent pénible de passer par leur boîte mail à chaqu
 - Adresse inconnue à la connexion : calculer quand même une empreinte factice, pour que le temps de réponse ne trahisse rien.
 - Changement ou réinitialisation du mot de passe : supprimer toutes les sessions du compte, puis rouvrir celle de l'appareil courant.
 - Les comptes existants n'ont pas de mot de passe : ils passent par « Mot de passe oublié » ou par les réglages.
+
+## Better Auth (GritGrove depuis le 15 déc. 2026)
+
+Configuration dans `src/lib/auth.ts`, pages techniques sous `/api/auth/[...all]`, client dans `src/lib/auth-client.ts`.
+
+- Tables : `users` (avec `name`, `email_verified`, `image`, `updated_at`), `auth_sessions`, `auth_accounts` (mot de passe dans `provider_id = 'credential'`), `auth_verifications`, `auth_rate_limits`, plus `auth_events` (compteurs maison). `generateId: "uuid"`.
+- Mots de passe : on garde notre scrypt via `emailAndPassword.password.hash/verify`, ce qui a permis de recopier les empreintes existantes sans réinitialisation (migration 0013).
+- Les formulaires de connexion appellent Better Auth depuis le navigateur (`authClient`) : la limite par adresse IP ne s'applique qu'aux requêtes HTTP, pas aux appels `auth.api.*` faits depuis une action serveur.
+- Ajouts maison par `hooks.before/after` : blocage 10 échecs / 15 min par adresse (y compris adresses inconnues, pour ne rien révéler), refus des mots de passe courants (`src/lib/common-passwords.ts`), plafond de 5 emails par adresse et par heure.
+- Liens des emails : ils mènent à nos pages (`/auth/verifier`, `/auth/confirmer`, `/auth/mot-de-passe`) qui demandent un clic, pour que les antivirus de messagerie ne consomment pas les jetons.
+- Confirmation d'inscription : on redemande le mot de passe choisi avant de valider l'adresse (sinon quelqu'un pourrait inscrire ton adresse avec son mot de passe).
+- Pièges : `nextCookies()` en dernier plugin ; après un changement de mot de passe dans une action serveur, ne pas appeler `revalidatePath` (la page se recalcule avec l'ancien cookie, fermé) ; en test, Better Auth désactive le contrôle d'origine sauf `advanced.disableOriginCheck: false` ; secret dérivé de `APP_ENCRYPTION_KEY` (pas de nouvelle variable).
+- Anciennes sessions (`sessions`, cookie `gg_session`) : encore lues 30 jours et échangées en silence (`/api/auth/gritgrove/reprise-session`). À supprimer ensuite avec les colonnes `password_hash`, `password_updated_at`, `failed_logins`, `login_locked_until` et la table `login_tokens`.
+

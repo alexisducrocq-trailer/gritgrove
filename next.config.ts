@@ -7,6 +7,23 @@ const nextConfig: NextConfig = {
   // COMMIT_ID est fourni par Clever Cloud au build.
   deploymentId: process.env.COMMIT_ID || undefined,
   images: { unoptimized: true },
+  // En-têtes de sécurité sur toutes les pages : HTTPS imposé au navigateur pendant un an,
+  // interdiction d'afficher GritGrove dans la page d'un autre site (piège à clics),
+  // pas de devinette du type de fichier, et adresse de la page jamais transmise en entier aux autres sites.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
+      },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": { loaders: ["@tailwindcss/turbopack"] },

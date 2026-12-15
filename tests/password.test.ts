@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hashPassword, passwordProblem, verifyPassword } from "@/lib/password";
+import { hashPassword, isCommonPassword, passwordProblem, verifyPassword } from "@/lib/password";
 
 describe("mots de passe", () => {
   it("l'empreinte vérifie le bon mot de passe et refuse les autres", async () => {
@@ -24,5 +24,15 @@ describe("mots de passe", () => {
     expect(passwordProblem("        ")).toMatch(/espaces/);
     expect(passwordProblem("assez long")).toBeNull();
     expect(passwordProblem("x".repeat(201))).toMatch(/200/);
+  });
+
+  it("refuse les mots de passe les plus courants, même suivis de chiffres", () => {
+    for (const p of ["azertyuiop", "Azerty123!", "motdepasse", "Marathon2027", "password1", "soleil2024!", "gritgrove2026"]) {
+      expect(isCommonPassword(p), p).toBe(true);
+    }
+    for (const p of ["trois mots sans rapport", "Lapin-violet-sur-velo", "assez long"]) {
+      expect(isCommonPassword(p), p).toBe(false);
+    }
+    expect(passwordProblem("azerty123")).toMatch(/plus utilisés/);
   });
 });

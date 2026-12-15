@@ -1,10 +1,23 @@
 "use client";
 import { useActionState } from "react";
 import { PasswordField } from "@/components/password-field";
-import { changeMyPassword, type PasswordState } from "./actions";
+import { authClient, authErrorMessage } from "@/lib/auth-client";
+import { setFirstPassword, type PasswordState } from "./actions";
+
+/** Changement de mot de passe : appel direct à Better Auth (limite d'essais par adresse IP comprise). */
+async function changePassword(_p: PasswordState, form: FormData): Promise<PasswordState> {
+  const { error } = await authClient.changePassword({
+    currentPassword: String(form.get("current") ?? "").slice(0, 200),
+    newPassword: String(form.get("password") ?? ""),
+    revokeOtherSessions: true,
+  });
+  if (!error) return { ok: true };
+  if (error.code === "INVALID_PASSWORD") return { error: "Ton mot de passe actuel n'est pas le bon." };
+  return { error: authErrorMessage(error) };
+}
 
 export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
-  const [state, action, pending] = useActionState<PasswordState, FormData>(changeMyPassword, {});
+  const [state, action, pending] = useActionState<PasswordState, FormData>(hasPassword ? changePassword : setFirstPassword, {});
   if (state.ok) return <p className="mt-3 text-sm text-bark">Mot de passe enregistré. Tes autres appareils ont été déconnectés.</p>;
   const form = (
     <form action={action} className="mt-3 space-y-3">

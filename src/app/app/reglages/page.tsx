@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { requireUser } from "@/lib/auth";
+import { hasPassword, requireUser } from "@/lib/auth";
 import { appSpendUsd, FREE_QUOTA_USD } from "@/lib/coach/billing";
 import { AppHeader } from "../nav";
 import { AnthropicKeyForm } from "./key-form";
@@ -15,6 +15,7 @@ export default async function ReglagesPage({ searchParams }: PageProps<"/app/reg
   const sp = await searchParams;
   const [conn] = await db.select().from(schema.intervalsConnections).where(eq(schema.intervalsConnections.userId, user.id));
   const [key] = await db.select({ at: schema.userApiKeys.createdAt }).from(schema.userApiKeys).where(eq(schema.userApiKeys.userId, user.id));
+  const withPassword = await hasPassword(user.id);
   const spent = await appSpendUsd(user.id);
   const left = Math.max(0, FREE_QUOTA_USD - spent);
   const pct = Math.min(100, Math.round((spent / FREE_QUOTA_USD) * 100));
@@ -49,11 +50,11 @@ export default async function ReglagesPage({ searchParams }: PageProps<"/app/reg
         <section className="card">
           <h2 className="font-semibold text-bark">Mot de passe</h2>
           <p className="mt-1 text-sm text-ink/70">
-            {user.passwordHash
+            {withPassword
               ? "Tu te connectes avec ton email et ton mot de passe. Le lien par email reste possible en secours."
               : "Tu te connectes aujourd'hui par un lien envoyé par email. Choisis un mot de passe pour te connecter directement."}
           </p>
-          <PasswordForm hasPassword={Boolean(user.passwordHash)} />
+          <PasswordForm hasPassword={withPassword} />
         </section>
 
         <section className="card">
