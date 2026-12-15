@@ -64,7 +64,8 @@ jobs:
         run: npm run build
       - name: Parcours clés sur l'app démarrée
         run: |
-          PORT=3000 npm start > serveur.log 2>&1 &
+          # Clé jetable : en production, la connexion (Better Auth) refuse de démarrer sans APP_ENCRYPTION_KEY.
+          APP_ENCRYPTION_KEY=$(openssl rand -base64 32) PORT=3000 npm start > serveur.log 2>&1 &
           node tests/parcours.mjs http://localhost:3000 || { echo "Journal du serveur :"; cat serveur.log; exit 1; }
 
   securite:
