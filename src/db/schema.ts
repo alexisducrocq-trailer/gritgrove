@@ -12,12 +12,72 @@ export const users = pgTable("users", {
   lastReminderAt: timestamp("last_reminder_at", { withTimezone: true }),
   remindersEnabled: boolean("reminders_enabled").notNull().default(true),
   blockedAt: timestamp("blocked_at", { withTimezone: true }),
-  // Empreinte scrypt du mot de passe (jamais le mot de passe en clair). Null : connexion par lien email uniquement.
+  // Champs attendus par Better Auth (src/lib/auth.ts). Le mot de passe est dans auth_accounts.
+  name: text("name").notNull().default(""),
+  emailVerified: boolean("email_verified").notNull().default(false),
+  image: text("image"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  // Anciennes colonnes de connexion maison : recopiées dans auth_accounts par la migration, plus lues par le code.
   passwordHash: text("password_hash"),
   passwordUpdatedAt: timestamp("password_updated_at", { withTimezone: true }),
   failedLogins: integer("failed_logins").notNull().default(0),
   loginLockedUntil: timestamp("login_locked_until", { withTimezone: true }),
 });
+
+// Tables de Better Auth (bibliothèque de connexion). Noms en français dans le code, format imposé par Better Auth.
+export const authSessions = pgTable("auth_sessions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  token: text("token").notNull().unique(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("auth_sessions_user_idx").on(t.userId)]);
+
+export const authAccounts = pgTable("auth_accounts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  // « credential » : email + mot de passe (empreinte scrypt dans password).
+  providerId: text("provider_id").notNull(),
+  accountId: text("account_id").notNull(),
+  password: text("password"),
+  accessToken: text("access_token"),
+  refreshToken: text("refresh_token"),
+  idToken: text("id_token"),
+  accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
+  refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true }),
+  scope: text("scope"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("auth_accounts_user_idx").on(t.userId)]);
+
+// Liens magiques et de réinitialisation (jetons à usage unique).
+export const authVerifications = pgTable("auth_verifications", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  identifier: text("identifier").notNull(),
+  value: text("value").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("auth_verifications_identifier_idx").on(t.identifier)]);
+
+// Compteurs de la limite d'essais par adresse IP (clé = IP + page visée), purgés automatiquement.
+export const authRateLimits = pgTable("auth_rate_limits", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  key: text("key").notNull().unique(),
+  count: integer("count").notNull(),
+  lastRequest: bigint("last_request", { mode: "number" }).notNull(),
+});
+
+// Événements de connexion comptés par adresse email (empreinte SHA-256, jamais l'adresse en clair) :
+// essais de mot de passe manqués et emails envoyés. Gardés 24 heures.
+export const authEvents = pgTable("auth_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  key: text("key").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("auth_events_key_idx").on(t.key, t.createdAt)]);
 
 export const loginTokens = pgTable("login_tokens", {
   tokenHash: text("token_hash").primaryKey(),
@@ -31,7 +91,8 @@ export const loginTokens = pgTable("login_tokens", {
   pendingPasswordHash: text("pending_password_hash"),
 }, (t) => [index("login_tokens_email_idx").on(t.email)]);
 
-export const sessions = pgTable("sessions", {
+// Anciennes sessions (connexion maison, avant Better Auth). Encore lues jusqu'à leur expiration (30 jours au plus).
+export const legacySessions = pgTable("sessions", {
   idHash: text("id_hash").primaryKey(),
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),

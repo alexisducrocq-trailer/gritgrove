@@ -2,7 +2,7 @@
 
 | Traitement | Finalité | Données | Base légale | Durée | Destinataires |
 |---|---|---|---|---|---|
-| Comptes | Accès au service, connexion par mot de passe ou par lien email | email, dates, empreinte scrypt du mot de passe (facultatif), date du dernier changement, compteur d'essais manqués et blocage temporaire, jetons de lien (connexion 20 min, nouveau mot de passe 1 h, confirmation d'adresse 24 h, stockés hachés) | Contrat | Vie du compte, 24 mois d'inactivité | Clever Cloud (FR), Brevo (FR) |
+| Comptes | Accès au service, connexion par mot de passe ou par lien email | email, dates, empreinte scrypt du mot de passe (facultatif), sessions (jeton, expiration, sans IP ni navigateur), jetons de lien (connexion 20 min et nouveau mot de passe 1 h, stockés hachés ; confirmation d'adresse 24 h, jeton signé non stocké), compteurs d'essais manqués et d'emails envoyés par empreinte d'adresse (24 h), compteurs d'essais par adresse IP (1 h) | Contrat | Vie du compte, 24 mois d'inactivité | Clever Cloud (FR), Brevo (FR) |
 | Profil | Personnaliser le coaching | prénom, objectif (course, date, distance, dénivelé, chrono visé), niveau, disponibilités, matériel, notes du coach | Contrat | Vie du compte | Clever Cloud (FR), Anthropic (US) |
 | Données d'entraînement et de santé | Analyse et planification | activités, FC, HRV, sommeil, ressenti, seuils et zones (lus à la volée sur intervals.icu, non stockés) | Consentement explicite (art. 9.2.a) | Non conservées | Anthropic (US, DPF/CCT) |
 | Conversation | Continuité du coaching | messages | Contrat | Vie du compte | Clever Cloud (FR), Anthropic (US) |
@@ -20,3 +20,5 @@
 Note (14 déc. 2026) : les agents d'amélioration continue (testeur et veille, voir `docs/agents/`) n'utilisent qu'un compte de démo fictif, recréé à chaque passage puis supprimé, et ne lisent aucune donnée de testeur. Leurs suggestions sont des tickets sans donnée personnelle (pas de compte rattaché). Aucun nouveau traitement de données personnelles.
 
 Note (15 déc. 2026) : ajout de la connexion par mot de passe. Le mot de passe n'est jamais stocké en clair (empreinte scrypt). Après 10 essais manqués, le compte est bloqué 15 minutes. Changer de mot de passe ferme les sessions des autres appareils. Le lien de connexion par email reste disponible.
+
+Note (15 déc. 2026, suite) : la connexion passe sur la bibliothèque Better Auth (code ouvert, hébergée chez nous, aucun service tiers ajouté, télémétrie désactivée). Nouvelle donnée : l'adresse IP, utilisée seulement pour limiter les essais de connexion (intérêt légitime : sécurité du service), conservée une heure au plus dans auth_rate_limits. Les sessions ne gardent ni IP ni navigateur. Les mots de passe très courants sont refusés grâce à une liste locale (rien n'est envoyé à l'extérieur).
