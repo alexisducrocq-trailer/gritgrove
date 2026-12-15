@@ -60,19 +60,19 @@ body {
   .zones-doc { break-inside: avoid; }
 }
 
-/* Téléphones en 3D de la page d'accueil (src/components/phone-3d.tsx).
+/* Téléphone en 3D de la page d'accueil (src/components/phone-3d.tsx).
    --k règle la taille de toute la scène : plus petit sur mobile. */
 .phone3d-stage {
-  --k: 0.68;
+  --k: 0.94;
   position: relative;
   height: calc(600px * var(--k) + 40px);
   width: 100%;
   perspective: 1600px;
   perspective-origin: 50% 35%;
 }
-@media (min-width: 400px) { .phone3d-stage { --k: 0.76; } }
-@media (min-width: 768px) { .phone3d-stage { --k: 0.7; } }
-@media (min-width: 1024px) { .phone3d-stage { --k: 0.86; } }
+@media (min-width: 400px) { .phone3d-stage { --k: 1; } }
+@media (min-width: 768px) { .phone3d-stage { --k: 1; } }
+@media (min-width: 1024px) { .phone3d-stage { --k: 1.06; } }
 .phone3d-halo {
   position: absolute; left: 50%; top: 12%;
   width: calc(400px * var(--k)); height: calc(400px * var(--k));
@@ -82,7 +82,7 @@ body {
 }
 .phone3d-floor {
   position: absolute; left: 50%; bottom: 6px;
-  width: calc(420px * var(--k)); height: 36px;
+  width: calc(300px * var(--k)); height: 36px;
   transform: translateX(-50%);
   border-radius: 9999px;
   background: radial-gradient(ellipse at center, rgb(28 20 16 / 0.32) 0%, rgb(28 20 16 / 0) 70%);
@@ -91,7 +91,7 @@ body {
 .phone3d-scene {
   position: absolute; inset: 0;
   transform-style: preserve-3d;
-  transform: translateY(calc(18px * var(--k))) scale(var(--k)) rotateX(7deg) rotateY(-10deg);
+  transform: translateY(calc(18px * var(--k))) scale(var(--k)) rotateX(6deg) rotateY(-18deg) rotateZ(2deg);
   transform-origin: 50% 0;
 }
 .phone3d-slot {
@@ -100,8 +100,6 @@ body {
   transform-style: preserve-3d;
 }
 .phone3d-center { animation: phone3d-float 7s ease-in-out infinite; }
-.phone3d-left { transform: translate3d(-128px, 34px, -120px) rotateY(24deg); }
-.phone3d-right { transform: translate3d(122px, 34px, -120px) rotateY(-14deg); }
 @keyframes phone3d-float {
   0%, 100% { transform: translate3d(0, 0, 0) rotateY(0deg); }
   50% { transform: translate3d(0, -8px, 0) rotateY(-3deg); }
