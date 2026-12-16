@@ -13,7 +13,7 @@ export default function Page() {
 
       <h2>Données traitées</h2>
       <ul>
-        <li>Compte : adresse email, date d&apos;inscription et, si vous en choisissez un, votre mot de passe sous forme d&apos;empreinte (scrypt) : nous ne connaissons jamais le mot de passe lui-même. Pour bloquer les tentatives répétées, nous comptons les essais de connexion manqués et les emails de connexion envoyés par adresse (sous forme d&apos;empreinte, gardés 24 heures au plus), et les essais par adresse IP (gardés une heure au plus). Nous ne conservons pas l&apos;adresse IP ni le navigateur avec votre session.</li>
+        <li>Compte : adresse email, date d&apos;inscription et, si vous en choisissez un, votre mot de passe sous forme d&apos;empreinte (scrypt) : nous ne connaissons jamais le mot de passe lui-même. Si vous vous connectez avec Google, nous recevons de Google votre adresse email, l&apos;indication qu&apos;elle est vérifiée et un identifiant de compte Google ; nous ne gardons ni votre nom ni votre photo, et n&apos;accédons à aucune autre donnée de votre compte Google. Pour bloquer les tentatives répétées, nous comptons les essais de connexion manqués et les emails de connexion envoyés par adresse (sous forme d&apos;empreinte, gardés 24 heures au plus), et les essais par adresse IP (gardés une heure au plus). Nous ne conservons pas l&apos;adresse IP ni le navigateur avec votre session.</li>
         <li>Profil : prénom (facultatif), sport pratiqué, objectif de course (nom, date, distance, dénivelé, chrono visé), niveau, disponibilités, matériel, contraintes que vous indiquez, notes retenues par le coach.</li>
         <li>Données d&apos;entraînement et de santé lues sur intervals.icu avec votre accord : activités (durée, distance, dénivelé, charge, fréquence cardiaque, puissance), forme (fréquence cardiaque au repos, variabilité cardiaque, sommeil, ressenti), seuils et zones d&apos;entraînement (fréquence cardiaque seuil et maximale, allure seuil, puissance seuil), calendrier. Ces données sont lues au moment où le coach en a besoin et ne sont pas copiées dans notre base.</li>
         <li>Conversation avec le coach, propositions de séances en attente ou validées, et volume d&apos;utilisation du service.</li>
@@ -42,6 +42,7 @@ export default function Page() {
       <h2>Sous-traitants et lieux de traitement</h2>
       <ul>
         <li>Clever Cloud (France) : hébergement de l&apos;application et de la base de données.</li>
+        <li>Google (Irlande, groupe américain) : seulement si vous choisissez « Continuer avec Google », pour vérifier votre identité. Google sait alors que vous utilisez GritGrove, selon ses propres règles de confidentialité.</li>
         <li>Brevo (France) : envoi des emails de connexion, de confirmation d&apos;adresse, de nouveau mot de passe et de rappel.</li>
         <li>
           Anthropic PBC (États-Unis) : le modèle d&apos;IA Claude analyse le résumé de vos données transmis à chaque échange avec le coach. Ce transfert hors
