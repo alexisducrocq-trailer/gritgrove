@@ -14,11 +14,12 @@ import { db, schema } from "@/db";
 import { randomToken, sha256 } from "./crypto";
 import { APP_URL, IS_PROD } from "./env";
 import { sendEmail, escapeHtml } from "./email";
+import { googleConfig } from "./google";
 import { hashPassword, passwordProblem, PASSWORD_MAX, PASSWORD_MIN, verifyPassword } from "./password";
 
 /*
  * Connexion de GritGrove, confiée à Better Auth (https://better-auth.com) :
- * email + mot de passe, lien magique, mot de passe oublié, sessions en cookie, limite d'essais par adresse IP.
+ * email + mot de passe, lien magique, compte Google, mot de passe oublié, sessions en cookie, limite d'essais par adresse IP.
  * Ce fichier règle la bibliothèque et ajoute ce qu'elle ne fait pas seule :
  * blocage d'un compte après 10 échecs, refus des mots de passe courants, plafond d'emails par adresse,
  * confirmation d'inscription protégée par le mot de passe, reprise des sessions d'avant la migration.
@@ -226,6 +227,7 @@ const legacySessionPlugin = {
 // ---------- Configuration ----------
 
 function createAuth() {
+  const google = googleConfig();
   return betterAuth({
     appName: "GritGrove",
     baseURL: APP_URL,
@@ -244,7 +246,15 @@ function createAuth() {
     }),
     user: { modelName: "users" },
     session: { modelName: "authSessions", expiresIn: SESSION_DAYS * 86400, updateAge: 86400 },
-    account: { modelName: "authAccounts", accountLinking: { enabled: false } },
+    account: {
+      modelName: "authAccounts",
+      // Une personne déjà inscrite par email retrouve son compte en passant par Google, seulement si Google
+      // certifie la même adresse (email_verified) et qu'elle était déjà confirmée chez nous. Jamais d'adresse différente.
+      accountLinking: { enabled: true, allowDifferentEmails: false, requireLocalEmailVerified: true },
+      // Les jetons Google ne servent à rien d'autre qu'à la connexion : chiffrés s'ils sont gardés.
+      encryptOAuthTokens: true,
+    },
+    socialProviders: google ? { google } : {},
     // Jetons de réinitialisation enregistrés sous forme d'empreinte (les liens magiques aussi, voir plus bas).
     verification: { modelName: "authVerifications", storeIdentifier: { default: "plain", overrides: { "reset-password:": "hashed" } } },
     emailAndPassword: {
@@ -280,6 +290,7 @@ function createAuth() {
         "/sign-in/email": { window: 60, max: 10 },
         "/sign-up/email": { window: 3600, max: 10 },
         "/sign-in/magic-link": { window: 3600, max: 10 },
+        "/sign-in/social": { window: 60, max: 10 },
         "/magic-link/verify": { window: 60, max: 10 },
         "/request-password-reset": { window: 3600, max: 10 },
         "/send-verification-email": { window: 3600, max: 10 },
