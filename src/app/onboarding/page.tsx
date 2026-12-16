@@ -12,7 +12,7 @@ export default async function OnboardingPage() {
   const [p] = await db.select().from(schema.profiles).where(eq(schema.profiles.userId, user.id));
   const initial: Initial = p ? {
     firstName: p.firstName ?? undefined,
-    goalChoice: p.goalName === "Marathon de Paris" ? "paris" : p.goalName ? "autre" : "aucune",
+    goalChoice: p.goalName ? "course" : "aucune",
     goalName: p.goalName ?? undefined,
     goalDate: p.goalDate ?? undefined,
     goalTarget: p.goalTarget ?? undefined,
@@ -23,7 +23,6 @@ export default async function OnboardingPage() {
     experience: (p.experience ?? undefined) as Initial["experience"],
     weeklyVolume: p.weeklyVolume ?? undefined,
     days: p.availability?.days as Initial["days"],
-    longDay: p.availability?.longDay as Initial["longDay"],
     availabilityNotes: p.availability?.notes,
     watch: p.equipment?.watch, homeTrainer: p.equipment?.homeTrainer, treadmill: p.equipment?.treadmill,
     hills: p.equipment?.hills, closedCircuit: p.equipment?.closedCircuit, clubSessions: p.equipment?.clubSessions,
