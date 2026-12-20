@@ -104,14 +104,15 @@ export async function Landing({ parcours }: { parcours: Parcours }) {
         <section className="mx-auto max-w-5xl px-5 py-16 md:py-20">
           <div className="card grid gap-6 p-6 md:grid-cols-2 md:items-center md:p-10">
             <div>
-              <h2 className="title-cd text-4xl">Compatible quelle que soit ta montre</h2>
+              <h2 className="title-cd text-4xl">Quel que soit ton matériel, ça marche</h2>
               <p className="mt-3 leading-relaxed text-ink/80">
-                GritGrove passe par intervals.icu, un service gratuit qui récupère les séances de ta montre ou de Strava et envoie tes entraînements
-                vers ta montre. On te guide pas à pas si tu n&apos;as pas encore de compte.
+                Montre ou compteur vélo, Garmin, Coros, Suunto, Polar ou Wahoo : GritGrove s&apos;y relie par intervals.icu, un service gratuit qui
+                récupère tes sorties et y envoie tes séances. Pas de montre ? Tes séances restent dans l&apos;app et tu les coches une fois faites.
+                On te guide pas à pas pour tout relier.
               </p>
             </div>
             <ul className="flex flex-wrap gap-2 md:justify-end">
-              {["Garmin", "Coros", "Suunto", "Polar", "Strava", "intervals.icu"].map((b) => (
+              {["Garmin", "Coros", "Suunto", "Polar", "Wahoo", "Sans montre"].map((b) => (
                 <li key={b} className="rounded-full border border-line px-4 py-2 text-sm font-semibold">{b}</li>
               ))}
             </ul>
