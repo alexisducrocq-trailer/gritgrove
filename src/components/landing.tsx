@@ -104,7 +104,7 @@ export async function Landing({ parcours }: { parcours: Parcours }) {
         <section className="mx-auto max-w-5xl px-5 py-16 md:py-20">
           <div className="card grid gap-6 p-6 md:grid-cols-2 md:items-center md:p-10">
             <div>
-              <h2 className="title-cd text-4xl">Ta montre reste ta montre</h2>
+              <h2 className="title-cd text-4xl">Compatible quelle que soit ta montre</h2>
               <p className="mt-3 leading-relaxed text-ink/80">
                 GritGrove passe par intervals.icu, un service gratuit qui récupère les séances de ta montre ou de Strava et envoie tes entraînements
                 vers ta montre. On te guide pas à pas si tu n&apos;as pas encore de compte.
