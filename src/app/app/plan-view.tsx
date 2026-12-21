@@ -54,7 +54,7 @@ export function PlanView({ today, days, regularity, showRegularity, pastWithPlan
                   const past = d.date < today;
                   return (
                     <li key={d.date} className={`flex gap-3 px-5 py-2.5 text-sm ${isToday ? "bg-cream" : ""}`}>
-                      <span className={`w-24 shrink-0 capitalize ${isToday ? "font-semibold text-rust-dark" : "text-ink/60"}`}>{dayLabel(d.date)}</span>
+                      <span className={`w-24 shrink-0 ${isToday ? "font-semibold text-rust-dark" : "text-ink/60"}`}>{dayLabel(d.date)}</span>
                       <div className="min-w-0 flex-1 space-y-1">
                         {d.done.map((a) => (
                           <p key={a.id}>

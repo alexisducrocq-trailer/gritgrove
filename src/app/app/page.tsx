@@ -212,7 +212,7 @@ export default async function AppPage() {
                   <p className="title-cd text-[2.1rem]">Repos</p>
                   <p className="text-sm text-white/70">Récupérer fait partie de l&apos;entraînement.</p>
                   {nextSession && nextDay && (
-                    <p className="text-sm text-white/70">Prochaine séance : <span className="font-semibold capitalize text-white">{dayLabel(nextDay.date)}</span>, {nextSession.name ?? nextSession.type}{nextSession.moving_time ? ` (${fmtMin(nextSession.moving_time)})` : ""}.</p>
+                    <p className="text-sm text-white/70">Prochaine séance : <span className="font-semibold text-white">{dayLabel(nextDay.date)}</span>, {nextSession.name ?? nextSession.type}{nextSession.moving_time ? ` (${fmtMin(nextSession.moving_time)})` : ""}.</p>
                   )}
                 </>
               )}
