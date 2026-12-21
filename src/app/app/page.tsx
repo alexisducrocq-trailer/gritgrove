@@ -25,7 +25,7 @@ import type { ProposedWorkout } from "@/db/schema";
 import { CoachAvatar } from "@/components/avatar";
 import { SPORT_LABEL } from "@/lib/sports";
 import { nextPlannedTest, zoneSportsFor, zoneState } from "@/lib/zone-tests";
-import { PROTOCOL, SPORT_TITLE, type ZoneSport } from "@/lib/zones";
+import { PROTOCOL, SPORT_TITLE, feelOnly, type ZoneSport } from "@/lib/zones";
 
 export const metadata = { title: "Mon coach" };
 
@@ -305,7 +305,7 @@ export default async function AppPage() {
             <Link href="/app/zones" className="card flex items-center justify-between gap-3">
               <span>
                 <span className="title-cd block text-2xl">Mes zones</span>
-                <span className="text-sm text-muted">{zonesReady ? "Tes repères de fréquence cardiaque et d'allure, à garder sous la main." : "Comprendre les zones d'effort et comment on s'en sert pour progresser."}</span>
+                <span className="text-sm text-muted">{zonesReady ? "Tes repères de fréquence cardiaque et d'allure, à garder sous la main." : feelOnly(profile.sport, profile.equipment?.watch) ? "Tes repères d'effort au ressenti, sans montre ni chiffres." : "Comprendre les zones d'effort et comment on s'en sert pour progresser."}</span>
               </span>
               <span aria-hidden="true" className="flex h-9 shrink-0 items-end gap-1">
                 {["#FDECDA", "#F2A16D", "#C65E33", "#8C2E13", "#1C1410"].map((c, i) => <span key={c} className="w-2.5 rounded-sm border border-line" style={{ background: c, height: `${40 + i * 15}%` }} />)}

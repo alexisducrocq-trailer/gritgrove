@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { zoneSportsFor, zoneState } from "@/lib/zone-tests";
-import { PREPARATION, PROTOCOL, SPORT_TITLE, SV1_AFTER, SV2_AFTER, ZONES, hasValues, paceText, zoneReference, zoneValues, type ZoneSport } from "@/lib/zones";
+import { FEEL_ZONES, PREPARATION, PROFILE_SPORT, PROTOCOL, SPORT_TITLE, SV1_AFTER, SV2_AFTER, ZONES, feelOnly, hasValues, paceText, zoneReference, zoneValues, type ZoneSport } from "@/lib/zones";
 import { todayParis } from "@/lib/coach/context";
 import { AppHeader } from "../nav";
 import { PrintButton } from "./print-button";
@@ -32,6 +32,11 @@ export default async function ZonesPage({ searchParams }: PageProps<"/app/zones"
   const beginner = profile.experience === "debutant";
   const protocol = PROTOCOL[sport];
 
+  // Marche ou pas de montre, et rien de mesuré : une version au ressenti, sans pourcentages ni test.
+  if (!filled && !planned && feelOnly(profile.sport, profile.equipment?.watch)) {
+    return <FeelZonesPage firstName={profile.firstName} sportName={PROFILE_SPORT[profile.sport] ?? "Endurance"} />;
+  }
+
   const headline: [string, string][] = [];
   if (t?.lthr) headline.push(["FC seuil", `${t.lthr} bpm`]);
   if (sport === "course" && t?.thresholdPaceSec) headline.push(["Allure seuil", paceText(t.thresholdPaceSec)]);
@@ -40,7 +45,8 @@ export default async function ZonesPage({ searchParams }: PageProps<"/app/zones"
 
   return (
     <div className="flex min-h-full flex-col">
-      <div className="print:hidden"><AppHeader /></div>
+      {/* « contents » : la réserve de la barre d'onglets reste en bas de page (sinon grand vide en haut sur téléphone). */}
+      <div className="contents print:hidden"><AppHeader /></div>
       <main className="mx-auto w-full max-w-6xl flex-1 space-y-4 px-4 py-5 print:max-w-none print:p-0">
         <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
           {sports.length > 1 ? (
@@ -151,6 +157,56 @@ export default async function ZonesPage({ searchParams }: PageProps<"/app/zones"
             <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink/85">{PREPARATION.map((p) => <li key={p}>{p}</li>)}</ul>
           </section>
         )}
+      </main>
+    </div>
+  );
+}
+
+/** Document « Mes zones » au ressenti : trois zones, l'échelle sur 10 et le test de la parole. */
+function FeelZonesPage({ firstName, sportName }: { firstName: string | null; sportName: string }) {
+  return (
+    <div className="flex min-h-full flex-col">
+      {/* « contents » : la réserve de la barre d'onglets reste en bas de page (sinon grand vide en haut sur téléphone). */}
+      <div className="contents print:hidden"><AppHeader /></div>
+      <main className="mx-auto w-full max-w-4xl flex-1 space-y-4 px-4 py-5 print:max-w-none print:p-0">
+        <div className="flex justify-end print:hidden"><PrintButton /></div>
+        <article className="relative overflow-hidden rounded-[22px] border border-line bg-white p-5 sm:p-8 print:rounded-none print:border-0 print:px-[9mm] print:py-[7mm]">
+          <header className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-rust-dark">GritGrove, ton coach d&apos;endurance</p>
+              <h1 className="title-cd mt-1 text-5xl sm:text-6xl print:text-4xl">Zones d&apos;effort</h1>
+              <p className="title-cd mt-1 text-2xl text-rust">{sportName}, au ressenti</p>
+            </div>
+            {firstName && <p className="title-cd text-3xl text-muted">{firstName}</p>}
+          </header>
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink/85">
+            Pas besoin de montre ni de cardio : ton corps te dit dans quelle zone tu es. Note ton effort de 1 (très facile) à 10 (à fond),
+            et fais le test de la parole : essaie de dire une phrase à voix haute, ou dans ta tête.
+          </p>
+          <ol className="mt-5 grid gap-2 sm:grid-cols-3">
+            {FEEL_ZONES.map((z) => (
+              <li key={z.n} className="space-y-2 rounded-2xl p-4 text-[13px] leading-snug" style={{ background: z.bg, color: z.fg }}>
+                <p className="title-cd text-3xl">Zone {z.n}</p>
+                <p className="font-bold uppercase tracking-[0.04em]">{z.name}</p>
+                <p><span className="font-bold">Effort :</span> {z.rpe} sur 10</p>
+                <p><span className="font-bold">Test de la parole :</span> {z.talk}</p>
+                <p><span className="font-bold">Sensations :</span> {z.feel}</p>
+                <p><span className="font-bold">Quand :</span> {z.use}</p>
+              </li>
+            ))}
+          </ol>
+          <section className="mt-6 text-sm leading-relaxed">
+            <h2 className="title-cd text-2xl text-bark">Comment on s&apos;en sert</h2>
+            <p className="mt-1">Chaque séance que je te propose dit dans quelle zone rester. Dans le doute, ralentis : on progresse surtout en zone 1, en sortant de chaque séance avec l&apos;envie de revenir. Si un jour tu t&apos;équipes d&apos;une montre, on affinera ces repères ensemble.</p>
+          </section>
+          <footer className="mt-6 flex items-center justify-between border-t border-line pt-4">
+            <span className="flex items-center gap-2">
+              <Image src="/gritgrove-mark.svg" alt="" width={34} height={24} />
+              <span className="font-brand text-lg font-extrabold text-bark">GritGrove</span>
+            </span>
+            <span className="text-sm font-semibold text-muted">gritgrove.fr</span>
+          </footer>
+        </article>
       </main>
     </div>
   );

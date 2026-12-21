@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { feelOnly } from "@/lib/zones";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { hasPassword, requireUser } from "@/lib/auth";
@@ -13,6 +14,7 @@ export const metadata = { title: "Réglages" };
 export default async function ReglagesPage({ searchParams }: PageProps<"/app/reglages">) {
   const user = await requireUser();
   const sp = await searchParams;
+  const [profile] = await db.select({ sport: schema.profiles.sport, equipment: schema.profiles.equipment }).from(schema.profiles).where(eq(schema.profiles.userId, user.id));
   const [conn] = await db.select().from(schema.intervalsConnections).where(eq(schema.intervalsConnections.userId, user.id));
   const [key] = await db.select({ at: schema.userApiKeys.createdAt }).from(schema.userApiKeys).where(eq(schema.userApiKeys.userId, user.id));
   const withPassword = await hasPassword(user.id);
@@ -29,7 +31,7 @@ export default async function ReglagesPage({ searchParams }: PageProps<"/app/reg
 
         <nav aria-label="Ton espace" className="card divide-y divide-line p-0">
           {[
-            { href: "/app/zones", t: "Mes zones", d: "Tes repères de fréquence cardiaque et d'allure" },
+            { href: "/app/zones", t: "Mes zones", d: feelOnly(profile?.sport, profile?.equipment?.watch) ? "Tes repères d'effort au ressenti" : "Tes repères de fréquence cardiaque et d'allure" },
             { href: "/app/coach-humain", t: "Coach humain : échanger avec Alexis", d: "Un coach humain pour un doute ou une grosse décision" },
             { href: "/app/avis", t: "Donner mon avis", d: "Ce qui te plaît, ce qui coince" },
           ].map((l) => (

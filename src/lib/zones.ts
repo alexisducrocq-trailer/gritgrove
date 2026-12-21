@@ -136,3 +136,22 @@ export const PREPARATION = [
   "Choisis un parcours plat et sans feux, ou un home trainer, et porte ta ceinture cardio si tu en as une.",
   "C'est un effort dur mais court. Le but n'est pas de battre un record : c'est d'être régulier du début à la fin.",
 ];
+
+/** Nom du sport principal du profil, pour les titres. */
+export const PROFILE_SPORT: Record<string, string> = {
+  course: "Course à pied", trail: "Trail", marche: "Marche", velo: "Vélo", triathlon: "Triathlon", natation: "Natation", autre: "Endurance",
+};
+
+/**
+ * Zones au ressenti seulement : marche, ou pas de montre (pas de cardio ni d'allure à lire).
+ * Tant qu'aucune valeur mesurée n'existe, on n'affiche ni pourcentage ni test.
+ */
+export function feelOnly(profileSport: string | null | undefined, watch: string | null | undefined) {
+  return profileSport === "marche" || (watch != null && watch !== "montre");
+}
+
+export const FEEL_ZONES = [
+  { n: 1, name: "Facile", rpe: "2 à 4", talk: "Tu parles en phrases complètes, sans chercher ton souffle.", feel: "Respiration calme, tu pourrais continuer longtemps.", use: "Échauffement, retour au calme, récupération. La plus grande partie de tes séances.", bg: "#FDECDA", fg: "#1C1410" },
+  { n: 2, name: "Soutenu", rpe: "5 à 6", talk: "Tu parles encore, mais en phrases courtes.", feel: "Tu sens que ça travaille, en restant régulier.", use: "Passages un peu plus rapides, côtes, fin de séance.", bg: "#F2A16D", fg: "#1C1410" },
+  { n: 3, name: "Dur", rpe: "7 à 9", talk: "Quelques mots seulement.", feel: "Souffle court, tu ne tiendrais pas longtemps.", use: "Accélérations courtes, de quelques dizaines de secondes à quelques minutes.", bg: "#8C2E13", fg: "#FFFFFF" },
+] as const;
