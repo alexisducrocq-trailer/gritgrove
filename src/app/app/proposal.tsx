@@ -53,7 +53,7 @@ export function ProposalCard({ summary, workouts, removals, connected, watch = "
         <div className="min-w-0">
           <h2 className="title-cd text-2xl">Ma proposition</h2>
           <p className="mt-1 text-sm text-ink/80">{summary}</p>
-          <p className="mt-1 text-xs text-ink/50">{workouts.length} séance{workouts.length > 1 ? "s" : ""}, {fmtMin(total)} au total. Rien n&apos;est envoyé sur ta montre avant ta validation.</p>
+          <p className="mt-1 text-xs text-ink/50">{workouts.length} séance{workouts.length > 1 ? "s" : ""}, {fmtMin(total)} au total.{watch === "montre" || connected ? " Rien n'est envoyé sur ta montre avant ta validation." : ""}</p>
         </div>
       </div>
 
@@ -61,12 +61,18 @@ export function ProposalCard({ summary, workouts, removals, connected, watch = "
         {workouts.map((w, i) => (
           <li key={`${w.date}-${i}`} className="px-5 py-2.5 text-sm">
             <details>
-              <summary className="flex cursor-pointer list-none items-center gap-3">
-                <span className="w-24 shrink-0 capitalize text-ink/60">{dayLabel(w.date)}</span>
-                <span className="min-w-0 flex-1 truncate">
-                  <span className="mr-1.5 inline-block rounded border border-dashed border-rust px-1.5 text-xs font-semibold text-rust-dark">{SPORT_LABEL[w.sport] ?? w.sport}</span>
-                  {w.name} <span className="text-ink/50">{fmtMin(w.duration_minutes)}</span>
-                  {w.external_id && <span className="ml-1 text-xs text-ink/40">(modifie une séance prévue)</span>}
+              <summary className="flex cursor-pointer list-none items-start gap-3">
+                <span className="w-24 shrink-0 pt-0.5 text-ink/60">{dayLabel(w.date)}</span>
+                {/* Nom en entier (sur deux lignes si besoin) et durée sur sa propre ligne : c'est elle qui dit si la semaine est faisable. */}
+                <span className="min-w-0 flex-1">
+                  <span className="block">
+                    <span className="mr-1.5 inline-block rounded border border-dashed border-rust px-1.5 text-xs font-semibold text-rust-dark">{SPORT_LABEL[w.sport] ?? w.sport}</span>
+                    {w.name}
+                  </span>
+                  <span className="block font-semibold text-bark">
+                    {fmtMin(w.duration_minutes)}
+                    {w.external_id && <span className="ml-1 text-xs font-normal text-ink/40">(modifie une séance prévue)</span>}
+                  </span>
                 </span>
               </summary>
               <pre className="mt-2 whitespace-pre-wrap rounded-lg bg-paper p-3 font-sans text-xs text-ink/80">{w.description}</pre>
