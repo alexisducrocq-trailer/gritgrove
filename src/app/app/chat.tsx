@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { CoachAvatar } from "@/components/avatar";
@@ -26,12 +26,18 @@ function Rich({ text }: { text: string }) {
   );
 }
 
-export function Chat({ initial, firstName, connected, hasPlan, hasDraft, beginner, prefill = "", noWatch = false }: {
+/** Une demande de semaine prend environ 30 secondes : on le dit pour que l'attente ne passe pas pour une panne. */
+const isWeekRequest = (text: string) => /semaine/i.test(text) && /propose|prépare/i.test(text);
+
+export function Chat({ initial, firstName, connected, hasPlan, hasDraft, beginner, prefill = "", noWatch = false, autoSend }: {
   initial: Msg[]; firstName: string | null; connected: boolean; hasPlan: boolean; hasDraft: boolean; beginner: boolean; prefill?: string; noWatch?: boolean;
+  /** Message envoyé tout seul à l'ouverture (première semaine après l'onboarding, bouton « Propose-moi ma semaine »). */
+  autoSend?: string;
 }) {
   const [msgs, setMsgs] = useState<Msg[]>(initial);
-  const [input, setInput] = useState(prefill);
-  const [pending, setPending] = useState(false);
+  const [input, setInput] = useState(autoSend ? "" : prefill);
+  const [pending, setPending] = useState<string | false>(false);
+  const autoSent = useRef(false);
   const [error, setError] = useState<{ message: string; settings?: boolean } | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -48,9 +54,11 @@ export function Chat({ initial, firstName, connected, hasPlan, hasDraft, beginne
       field.current?.scrollIntoView({ behavior: "smooth", block: "center" });
       setTimeout(() => { field.current?.focus(); field.current?.setSelectionRange(text.length, text.length); }, 300);
     };
+    const onSend = (e: Event) => { void sendNow((e as CustomEvent<string>).detail); };
     window.addEventListener("gg:ask", onAsk);
+    window.addEventListener("gg:send", onSend);
     document.documentElement.dataset.chat = "1";
-    return () => { window.removeEventListener("gg:ask", onAsk); delete document.documentElement.dataset.chat; };
+    return () => { window.removeEventListener("gg:ask", onAsk); window.removeEventListener("gg:send", onSend); delete document.documentElement.dataset.chat; };
   }, []);
 
   const suggestions = hasDraft
@@ -59,13 +67,16 @@ export function Chat({ initial, firstName, connected, hasPlan, hasDraft, beginne
       ? ["Propose-moi ma semaine à venir", "Où j'en suis par rapport à mon objectif ?"]
       : ["Analyse ma dernière séance", "Fais le bilan de ma semaine", "Je ne suis pas dispo demain", "Je me sens fatigué en ce moment"];
 
+  // Appelé depuis les effets (événement « gg:send », envoi automatique) avec la version à jour de send.
+  const sendNow = useEffectEvent((text: string) => send(text));
+
   async function send(text: string) {
     const message = text.trim();
     if (!message || pending) return;
     setError(null);
     setInput("");
     setMsgs((m) => [...m, { role: "user", content: message }]);
-    setPending(true);
+    setPending(isWeekRequest(message) ? "Je prépare ta semaine, ça prend environ 30 secondes..." : "Je regarde tes données...");
     try {
       const res = await fetch("/api/coach", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message }) });
       const data = await res.json();
@@ -85,6 +96,14 @@ export function Chat({ initial, firstName, connected, hasPlan, hasDraft, beginne
       setPending(false);
     }
   }
+
+  // Envoi automatique demandé par la page (une seule fois, puis on nettoie l'adresse pour qu'un rechargement ne renvoie rien).
+  useEffect(() => {
+    if (!autoSend || autoSent.current) return;
+    autoSent.current = true;
+    void sendNow(autoSend);
+    router.replace(window.location.pathname, { scroll: false });
+  }, [autoSend, router]);
 
   return (
     <div className="card flex h-full min-h-[28rem] flex-col p-0">
@@ -128,7 +147,7 @@ export function Chat({ initial, firstName, connected, hasPlan, hasDraft, beginne
         {pending && (
           <div className="flex items-start gap-2">
             <CoachAvatar size={28} />
-            <div className="rounded-2xl rounded-tl-sm bg-paper px-4 py-2.5 text-sm text-ink/60">Je regarde tes données...</div>
+            <div className="rounded-2xl rounded-tl-sm bg-paper px-4 py-2.5 text-sm text-ink/60">{pending}</div>
           </div>
         )}
       </div>
@@ -139,7 +158,7 @@ export function Chat({ initial, firstName, connected, hasPlan, hasDraft, beginne
       )}
       <div className="flex flex-wrap gap-2 px-5 pb-2">
         {suggestions.map((s) => (
-          <button key={s} type="button" disabled={pending} onClick={() => send(s)}
+          <button key={s} type="button" disabled={Boolean(pending)} onClick={() => send(s)}
             className="rounded-full bg-cream px-3 py-1.5 text-xs font-semibold text-bark hover:bg-peach/50 disabled:opacity-50">{s}</button>
         ))}
       </div>
@@ -147,7 +166,7 @@ export function Chat({ initial, firstName, connected, hasPlan, hasDraft, beginne
         <textarea ref={field} value={input} onChange={(e) => setInput(e.target.value)} rows={2} maxLength={1500} placeholder="Écris à ton coach..."
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input); } }}
           className="input min-h-11 resize-none py-2.5" aria-label="Message au coach" />
-        <button type="submit" className="btn-primary px-4" disabled={pending || !input.trim()}>Envoyer</button>
+        <button type="submit" className="btn-primary px-4" disabled={Boolean(pending) || !input.trim()}>Envoyer</button>
       </form>
       <p className="px-5 pb-3 text-[11px] text-ink/40">Le coach peut se tromper et ne remplace pas un avis médical.</p>
     </div>

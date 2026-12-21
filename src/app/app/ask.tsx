@@ -7,20 +7,21 @@ import { useRouter } from "next/navigation";
  */
 export function useAskCoach() {
   const router = useRouter();
-  return (text: string) => {
+  /** `send` : envoie la question tout de suite au lieu de seulement pré-remplir le champ. */
+  return (text: string, { send = false }: { send?: boolean } = {}) => {
     const chatVisible = document.documentElement.dataset.chat === "1" && document.getElementById("coach")?.offsetParent != null;
     if (!chatVisible) {
-      router.push(`/app/coach?q=${encodeURIComponent(text)}`);
+      router.push(`/app/coach?q=${encodeURIComponent(text)}${send ? "&envoyer=1" : ""}`);
       return;
     }
-    window.dispatchEvent(new CustomEvent("gg:ask", { detail: text }));
+    window.dispatchEvent(new CustomEvent(send ? "gg:send" : "gg:ask", { detail: text }));
   };
 }
 
-export function AskButton({ text, label, className }: { text: string; label: string; className?: string }) {
+export function AskButton({ text, label, className, send = false }: { text: string; label: string; className?: string; send?: boolean }) {
   const ask = useAskCoach();
   return (
-    <button type="button" onClick={() => ask(text)}
+    <button type="button" onClick={() => ask(text, { send })}
       className={className ?? "text-xs font-medium text-rust-dark underline-offset-2 hover:underline"}>
       {label}
     </button>
