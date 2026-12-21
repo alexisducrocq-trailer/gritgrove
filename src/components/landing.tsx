@@ -56,7 +56,7 @@ export async function Landing({ parcours }: { parcours: Parcours }) {
             </p>
             <div className="mt-7 flex flex-col items-center gap-3 md:flex-row md:gap-4">
               <Link href={cta.href} className="btn-primary shrink-0 whitespace-nowrap px-7 py-4 text-base">{cta.label}</Link>
-              <span className="text-sm text-muted">Gratuit pendant la bêta. Trois questions, puis ta première semaine.</span>
+              <span className="text-sm text-muted">Gratuit pendant la bêta. Quelques questions, environ 3 minutes, puis ta première semaine.</span>
             </div>
           </div>
           <PhoneShowcase />
