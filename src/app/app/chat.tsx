@@ -29,10 +29,12 @@ function Rich({ text }: { text: string }) {
 /** Une demande de semaine prend environ 30 secondes : on le dit pour que l'attente ne passe pas pour une panne. */
 const isWeekRequest = (text: string) => /semaine/i.test(text) && /propose|prépare/i.test(text);
 
-export function Chat({ initial, firstName, connected, hasPlan, hasDraft, beginner, prefill = "", noWatch = false, autoSend }: {
+export function Chat({ initial, firstName, connected, hasPlan, hasDraft, beginner, prefill = "", noWatch = false, autoSend, hasDone = true }: {
   initial: Msg[]; firstName: string | null; connected: boolean; hasPlan: boolean; hasDraft: boolean; beginner: boolean; prefill?: string; noWatch?: boolean;
   /** Message envoyé tout seul à l'ouverture (première semaine après l'onboarding, bouton « Propose-moi ma semaine »). */
   autoSend?: string;
+  /** Au moins une séance faite ou cochée : sinon, pas de « Analyse ma dernière séance ». */
+  hasDone?: boolean;
 }) {
   const [msgs, setMsgs] = useState<Msg[]>(initial);
   const [input, setInput] = useState(autoSend ? "" : prefill);
@@ -65,7 +67,9 @@ export function Chat({ initial, firstName, connected, hasPlan, hasDraft, beginne
     ? ["Pourquoi cette proposition ?", "Allège un peu la semaine prochaine"]
     : !hasPlan
       ? ["Propose-moi ma semaine à venir", "Où j'en suis par rapport à mon objectif ?"]
-      : ["Analyse ma dernière séance", "Fais le bilan de ma semaine", "Je ne suis pas dispo demain", "Je me sens fatigué en ce moment"];
+      : !hasDone
+        ? ["Explique-moi ma première séance", "Comment savoir si je vais trop vite ?", "Je ne suis pas dispo demain"]
+        : ["Analyse ma dernière séance", "Fais le bilan de ma semaine", "Je ne suis pas dispo demain", "Je me sens fatigué en ce moment"];
 
   // Appelé depuis les effets (événement « gg:send », envoi automatique) avec la version à jour de send.
   const sendNow = useEffectEvent((text: string) => send(text));
