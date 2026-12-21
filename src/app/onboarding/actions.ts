@@ -70,5 +70,6 @@ export async function saveOnboarding(input: OnboardingInput): Promise<{ error?: 
   await db.update(schema.users).set({ consentHealthAt: new Date(), consentVersion: CONSENT_VERSION }).where(eq(schema.users.id, user.id));
 
   // La montre se relie plus tard, au moment d'envoyer les premières séances.
-  redirect("/app");
+  // Le coach prépare tout de suite la première semaine (envoi automatique sur la page Coach).
+  redirect("/app/coach?premiere=1");
 }

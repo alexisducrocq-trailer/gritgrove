@@ -370,7 +370,7 @@ export function Wizard({ initial, parcours }: { initial: Initial; parcours: "par
       )}
 
       {current === "fin" && (
-        <Question title="Dernière étape" hint="Ensuite, ton coach te propose tout de suite ta première semaine.">
+        <Question title="Dernière étape" hint="Ensuite, ton coach prépare tout de suite ta première semaine, ça prend environ 30 secondes.">
           <div>
             <label className="label" htmlFor="firstName">Ton prénom <Optional /></label>
             <input id="firstName" className="input" value={firstName} onChange={(e) => setFirstName(e.target.value)} autoComplete="given-name" />

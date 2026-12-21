@@ -21,6 +21,10 @@ export default async function CoachPage({ searchParams }: PageProps<"/app/coach"
   const prefill = typeof sp.q === "string" ? sp.q.slice(0, 1500) : "";
   const [icu, history, draft] = await Promise.all([IntervalsClient.forUser(user.id), getHistory(user.id), getDraft(user.id)]);
   const [hasDone, hasPlan] = await Promise.all([hasDoneSessions(user.id, icu), icu ? true : hasLocalPlan(user.id)]);
+  // Fin de l'onboarding : la première semaine est demandée toute seule, si rien n'a encore été demandé au coach.
+  const neverAsked = !history.some((m) => m.role === "user" && !m.content.startsWith("["));
+  const autoSend = sp.premiere === "1" && neverAsked && !draft ? "Propose-moi ma première semaine."
+    : sp.envoyer === "1" && prefill ? prefill : undefined;
 
   return (
     <div className="flex min-h-full flex-col">
@@ -43,6 +47,7 @@ export default async function CoachPage({ searchParams }: PageProps<"/app/coach"
             beginner={profile.experience === "debutant"}
             noWatch={profile.equipment?.watch !== undefined && profile.equipment.watch !== "montre"}
             prefill={prefill}
+            autoSend={autoSend}
           />
         </section>
       </main>
