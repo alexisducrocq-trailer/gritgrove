@@ -13,6 +13,15 @@ function weeksUntilRace() {
 
 export type Parcours = "paris" | "general";
 
+// Logos des marques reliées par intervals.icu. Usage nominatif (« compatible avec »), sans allusion à un partenariat.
+const MARQUES = [
+  { nom: "Garmin", src: "/accueil/marques/garmin.svg", taille: "h-6 sm:h-7" },
+  { nom: "Coros", src: "/accueil/marques/coros.png", taille: "h-6 sm:h-8" },
+  { nom: "Suunto", src: "/accueil/marques/suunto.png", taille: "h-7 sm:h-9" },
+  { nom: "Polar", src: "/accueil/marques/polar.svg", taille: "h-4 sm:h-5" },
+  { nom: "Wahoo", src: "/accueil/marques/wahoo.svg", taille: "h-5 sm:h-6" },
+];
+
 export async function Landing({ parcours }: { parcours: Parcours }) {
   const user = await getCurrentUser();
   const weeks = weeksUntilRace();
@@ -112,11 +121,25 @@ export async function Landing({ parcours }: { parcours: Parcours }) {
                 l&apos;app, tu la fais à ton rythme, puis tu cliques sur « Je l&apos;ai faite ».
               </p>
             </div>
-            <ul className="flex flex-wrap gap-2 md:justify-end">
-              {["Garmin", "Coros", "Suunto", "Polar", "Wahoo", "Mode manuel"].map((b) => (
-                <li key={b} className="rounded-full border border-line px-4 py-2 text-sm font-semibold">{b}</li>
-              ))}
-            </ul>
+            <div>
+              <ul className="grid grid-cols-3 gap-2 sm:gap-3" aria-label="Montres et compteurs compatibles">
+                {MARQUES.map((m) => (
+                  <li key={m.nom} className="flex h-16 items-center justify-center rounded-2xl border border-line bg-white px-3 sm:h-20 sm:px-5">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- logo vectoriel, pas besoin d'optimisation */}
+                    <img src={m.src} alt={m.nom} className={`${m.taille} w-auto max-w-full object-contain`} loading="lazy" />
+                  </li>
+                ))}
+                <li className="flex h-16 flex-col items-center justify-center rounded-2xl bg-cream px-2 text-center sm:h-20">
+                  <span className="text-sm font-semibold leading-tight">Mode manuel</span>
+                  <span className="text-xs text-muted">sans montre</span>
+                </li>
+              </ul>
+              <p className="mt-4 flex items-center justify-center gap-2 text-sm text-muted md:justify-end">
+                {/* eslint-disable-next-line @next/next/no-img-element -- logo vectoriel, pas besoin d'optimisation */}
+                <img src="/accueil/marques/intervals-icu.svg" alt="" className="h-5 w-5" loading="lazy" />
+                <span>Synchronisation par <strong className="font-semibold text-ink">intervals.icu</strong>, gratuit</span>
+              </p>
+            </div>
           </div>
         </section>
 
