@@ -81,7 +81,7 @@ export function profileText(p: Profile | undefined): string {
   }
   if (p.equipment) {
     const e = p.equipment;
-    lines.push(`Matériel et terrain : ${e.watch === "montre" ? "montre GPS" : e.watch === "telephone" ? "téléphone seulement" : "ni montre ni téléphone"}, home trainer ${e.homeTrainer ? "oui" : "non"}, tapis ${e.treadmill ? "oui" : "non"}, dénivelé accessible ${e.hills.replace("_", " ")}, circuit fermé ${e.closedCircuit ? "oui" : "non"}`);
+    lines.push(`Matériel et terrain : ${e.watch === "montre" ? "montre GPS" : e.watch === "telephone" ? "téléphone seulement" : "n'enregistre pas encore ses séances (il a sans doute un téléphone : ne dis pas qu'il n'en a pas)"}, home trainer ${e.homeTrainer ? "oui" : "non"}, tapis ${e.treadmill ? "oui" : "non"}, dénivelé accessible ${e.hills.replace("_", " ")}, circuit fermé ${e.closedCircuit ? "oui" : "non"}`);
     if (e.clubSessions) lines.push(`Séances régulières déjà prévues (club, seul ou entre amis) : ${e.clubSessions}`);
   }
   if (p.coachNotes) lines.push(`Notes durables du coach :\n${p.coachNotes}`);

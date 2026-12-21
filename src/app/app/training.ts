@@ -85,6 +85,20 @@ export async function loadTraining(userId: string) {
   return { today, start, icu, conn, local, hasPlan, events, acts, well, icuError, days, latest, regularity, showRegularity, pastWithPlan, regularityPct };
 }
 
+/**
+ * Au moins une séance faite ou cochée sur les 6 dernières semaines (sert à choisir les suggestions du coach).
+ * En cas de doute (intervals.icu ne répond pas), on répond oui.
+ */
+export async function hasDoneSessions(userId: string, icu: IntervalsClient | null) {
+  const today = todayParis();
+  if (!icu) return (await localPlan(userId, addDays(today, -42), today)).acts.length > 0;
+  try {
+    return (await icu.activities(addDays(today, -42), today)).length > 0;
+  } catch {
+    return true;
+  }
+}
+
 /** Vrai si la date est plus récente que `ms` millisecondes. */
 export function isRecent(d: Date, ms: number) {
   return Date.now() - d.getTime() < ms;

@@ -321,6 +321,7 @@ export default async function AppPage() {
             connected={Boolean(icu) && !icuError}
             hasPlan={events.some((e) => e.external_id?.startsWith(EXTERNAL_PREFIX))}
             hasDraft={Boolean(draft)}
+            hasDone={acts.length > 0 || Boolean(icuError)}
             beginner={profile.experience === "debutant"}
             noWatch={profile.equipment?.watch !== undefined && profile.equipment.watch !== "montre"}
           />

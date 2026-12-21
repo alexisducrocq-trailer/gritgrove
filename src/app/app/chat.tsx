@@ -26,8 +26,10 @@ function Rich({ text }: { text: string }) {
   );
 }
 
-export function Chat({ initial, firstName, connected, hasPlan, hasDraft, beginner, prefill = "", noWatch = false }: {
+export function Chat({ initial, firstName, connected, hasPlan, hasDraft, beginner, prefill = "", noWatch = false, hasDone = true }: {
   initial: Msg[]; firstName: string | null; connected: boolean; hasPlan: boolean; hasDraft: boolean; beginner: boolean; prefill?: string; noWatch?: boolean;
+  /** Au moins une séance faite ou cochée : sinon, pas de « Analyse ma dernière séance ». */
+  hasDone?: boolean;
 }) {
   const [msgs, setMsgs] = useState<Msg[]>(initial);
   const [input, setInput] = useState(prefill);
@@ -57,7 +59,9 @@ export function Chat({ initial, firstName, connected, hasPlan, hasDraft, beginne
     ? ["Pourquoi cette proposition ?", "Allège un peu la semaine prochaine"]
     : !hasPlan
       ? ["Propose-moi ma semaine à venir", "Où j'en suis par rapport à mon objectif ?"]
-      : ["Analyse ma dernière séance", "Fais le bilan de ma semaine", "Je ne suis pas dispo demain", "Je me sens fatigué en ce moment"];
+      : !hasDone
+        ? ["Explique-moi ma première séance", "Comment savoir si je vais trop vite ?", "Je ne suis pas dispo demain"]
+        : ["Analyse ma dernière séance", "Fais le bilan de ma semaine", "Je ne suis pas dispo demain", "Je me sens fatigué en ce moment"];
 
   async function send(text: string) {
     const message = text.trim();

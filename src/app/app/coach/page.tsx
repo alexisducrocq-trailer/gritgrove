@@ -8,6 +8,8 @@ import { getHistory } from "@/lib/coach/engine";
 import { getDraft } from "@/lib/coach/proposals";
 import { AppHeader } from "../nav";
 import { Chat } from "../chat";
+import { hasDoneSessions } from "../training";
+import { hasLocalPlan } from "@/lib/local-plan";
 
 export const metadata = { title: "Coach" };
 
@@ -18,6 +20,7 @@ export default async function CoachPage({ searchParams }: PageProps<"/app/coach"
   const sp = await searchParams;
   const prefill = typeof sp.q === "string" ? sp.q.slice(0, 1500) : "";
   const [icu, history, draft] = await Promise.all([IntervalsClient.forUser(user.id), getHistory(user.id), getDraft(user.id)]);
+  const [hasDone, hasPlan] = await Promise.all([hasDoneSessions(user.id, icu), icu ? true : hasLocalPlan(user.id)]);
 
   return (
     <div className="flex min-h-full flex-col">
@@ -34,7 +37,8 @@ export default async function CoachPage({ searchParams }: PageProps<"/app/coach"
             initial={history.map((m) => ({ role: m.role as "user" | "assistant", content: m.content }))}
             firstName={profile.firstName}
             connected={Boolean(icu)}
-            hasPlan={true}
+            hasPlan={hasPlan}
+            hasDone={hasDone}
             hasDraft={Boolean(draft)}
             beginner={profile.experience === "debutant"}
             noWatch={profile.equipment?.watch !== undefined && profile.equipment.watch !== "montre"}
