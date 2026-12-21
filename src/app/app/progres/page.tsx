@@ -103,6 +103,15 @@ export default async function ProgresPage({ searchParams }: PageProps<"/app/prog
       <main className="mx-auto w-full max-w-2xl space-y-5 px-4 py-5">
         <h1 className="title-cd text-[2.6rem]">Tes progrès</h1>
 
+        <Link href="/app/bilan" className="flex items-center gap-4 rounded-[18px] bg-night p-4 text-white hover:bg-night/90">
+          <CoachAvatar size={48} />
+          <span className="flex-1">
+            <span className="title-cd block text-[1.5rem] text-peach">Mon bilan</span>
+            <span className="block text-sm text-white/75">Prévu et fait, condition, point du coach : toute ta préparation sur une page.</span>
+          </span>
+          <span aria-hidden="true" className="text-2xl text-white/60">›</span>
+        </Link>
+
         {!icu || failed ? (
           <div className="card">
             <p className="text-sm text-ink/75">{failed ? "intervals.icu ne répond pas pour le moment. Tes progrès s'afficheront dès son retour." : "Tes progrès s'appuient sur les séances que remonte ta montre. Sans montre, coche tes séances dans l'onglet Plan : le coach les prend en compte pour ajuster la suite."}</p>

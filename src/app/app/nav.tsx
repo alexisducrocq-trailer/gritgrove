@@ -25,7 +25,7 @@ function Icon({ d }: { d: string }) {
 export function AppHeader() {
   const path = usePathname();
   const tab = (href: string, label: string, d: string) => {
-    const active = path === href || (href === "/app/reglages" && ["/app/zones", "/app/coach-humain", "/app/avis"].includes(path));
+    const active = path === href || (href === "/app/progres" && path === "/app/bilan") || (href === "/app/reglages" && ["/app/zones", "/app/coach-humain", "/app/avis"].includes(path));
     return (
       <Link href={href} aria-current={active ? "page" : undefined}
         className={`flex flex-col items-center gap-0.5 text-[10px] font-semibold ${active ? "text-peach" : "text-white/65"}`}>
