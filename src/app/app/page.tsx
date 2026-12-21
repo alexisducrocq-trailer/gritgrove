@@ -274,7 +274,7 @@ export default async function AppPage() {
                   : weekPlanned ? `${weekPlanned} séance${weekPlanned > 1 ? "s" : ""} prévue${weekPlanned > 1 ? "s" : ""} cette semaine, ${weekDone ? `${weekDone} faite${weekDone > 1 ? "s" : ""}` : "aucune faite pour l'instant"}.` : weekDone ? `${weekDone} séance${weekDone > 1 ? "s" : ""} faite${weekDone > 1 ? "s" : ""} cette semaine.` : "Ta semaine apparaîtra ici dès que tu auras validé la proposition du coach."}
               </p>
               {!upcoming && !weekPlanned && !weekDone && !draft && (
-                <AskButton label="Propose-moi ma semaine à venir" text="Propose-moi ma semaine à venir." className="btn-primary mt-3" />
+                <AskButton label="Propose-moi ma semaine à venir" text="Propose-moi ma semaine à venir." className="btn-primary mt-3" send />
               )}
             </div>
           )}
