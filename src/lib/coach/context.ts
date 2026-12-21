@@ -19,6 +19,14 @@ function fmtDuration(sec?: number) {
   return h ? `${h}h${String(m).padStart(2, "0")}` : `${m}min`;
 }
 
+/** Échelle « feel » d'intervals.icu et de l'app : 1 très fort ... 5 très faible. */
+const FEEL_TEXT = ["", "très fort", "fort", "moyen", "faible", "très faible"];
+
+/** La séance porte déjà un ressenti (RPE et niveau d'énergie) venu de la montre ou de intervals.icu. */
+export function hasImportedFeeling(a: IcuActivity) {
+  return Boolean(a.icu_rpe) && typeof a.feel === "number" && a.feel > 0;
+}
+
 export function activityLine(a: IcuActivity): string {
   const parts = [
     a.start_date_local.slice(0, 10), a.type, a.name ? `"${a.name}"` : "",
@@ -30,6 +38,7 @@ export function activityLine(a: IcuActivity): string {
     a.icu_weighted_avg_watts ? `NP ${Math.round(a.icu_weighted_avg_watts)}W` : "",
     a.icu_intensity ? `IF ${Math.round(a.icu_intensity)}%` : "",
     a.icu_rpe ? `RPE ${a.icu_rpe}` : "",
+    typeof a.feel === "number" && FEEL_TEXT[a.feel] ? `énergie ${FEEL_TEXT[a.feel]}` : "",
     `id ${a.id}`,
   ];
   return parts.filter(Boolean).join(" | ");
@@ -150,8 +159,7 @@ export async function buildContext(profile: Profile | undefined, icu: IntervalsC
   const recent = acts.filter((a) => a.start_date_local.slice(0, 10) >= todayParis(-14));
   const fb = profile ? await db.select().from(schema.sessionFeedback)
     .where(and(eq(schema.sessionFeedback.userId, profile.userId), gte(schema.sessionFeedback.activityDate, todayParis(-14)), eq(schema.sessionFeedback.skipped, false))) : [];
-  const FEEL = ["", "très fortes", "fortes", "normales", "faibles", "très faibles"];
-  const fbById = new Map(fb.map((f) => [f.activityId, [f.rpe ? `ressenti effort ${f.rpe}/10` : "", f.feel ? `jambes ${FEEL[f.feel]}` : ""].filter(Boolean).join(", ")]));
+  const fbById = new Map(fb.map((f) => [f.activityId, [f.rpe ? `ressenti effort ${f.rpe}/10` : "", f.feel ? `énergie ${FEEL_TEXT[f.feel]}` : ""].filter(Boolean).join(", ")]));
   out.push("", "ACTIVITÉS DES 14 DERNIERS JOURS", ...(recent.length ? recent.map((a) => {
     const f = fbById.get(String(a.id));
     return f ? `${activityLine(a)} | ${f}` : activityLine(a);

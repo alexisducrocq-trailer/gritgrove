@@ -131,6 +131,8 @@ export type IcuActivity = {
   moving_time?: number; distance?: number; total_elevation_gain?: number;
   icu_training_load?: number; average_heartrate?: number; icu_average_watts?: number;
   icu_weighted_avg_watts?: number; pace?: number; icu_intensity?: number; icu_rpe?: number;
+  /** Niveau d'énergie ressenti (« Feel »), 1 très fort à 5 très faible. */
+  feel?: number;
   description?: string; [k: string]: unknown;
 };
 export type IcuWellness = {
