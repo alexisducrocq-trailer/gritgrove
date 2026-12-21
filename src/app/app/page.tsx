@@ -5,6 +5,7 @@ import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { ConnectDialog } from "@/components/connect-dialog";
 import { LocalDoneButton } from "./local-done";
+import { CantDoLink } from "./cant-do";
 import { EXTERNAL_PREFIX, oauthReady } from "@/lib/intervals";
 import { getHistory } from "@/lib/coach/engine";
 import { AppHeader } from "./nav";
@@ -201,6 +202,10 @@ export default async function AppPage() {
                       </details>
                     )}
                     {local && typeof e.local_id === "string" && <LocalDoneButton id={e.local_id} />}
+                    {e.category === "WORKOUT" && (
+                      <CantDoLink name={e.name ?? e.type ?? "du jour"} day={dayLabel(today)} className="text-sm text-white/70 underline-offset-2 hover:underline"
+                        chipClassName="rounded-full border border-white/25 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/10" />
+                    )}
                     {e.category === "WORKOUT" && (
                       <AskButton label="Changer cette séance avec le coach" className="w-full rounded-full border border-white/25 py-3 text-sm font-semibold text-white hover:bg-white/10"
                         text={`Je voudrais modifier la séance « ${e.name ?? e.type} » d'aujourd'hui : `} />

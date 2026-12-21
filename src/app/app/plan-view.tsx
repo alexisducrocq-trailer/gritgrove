@@ -2,6 +2,7 @@ import { EXTERNAL_PREFIX } from "@/lib/intervals";
 import type { ProposedWorkout } from "@/db/schema";
 import { AskButton } from "./ask";
 import { LocalDoneButton } from "./local-done";
+import { CantDoLink } from "./cant-do";
 import { dayLabel, fmtMin, type Day, type loadTraining } from "./training";
 
 type T = Awaited<ReturnType<typeof loadTraining>>;
@@ -74,6 +75,9 @@ export function PlanView({ today, days, regularity, showRegularity, pastWithPlan
                             {e.description && <pre className="mt-1 whitespace-pre-wrap rounded-lg bg-paper p-3 font-sans text-xs text-ink/80">{e.description}</pre>}
                             {local && typeof e.local_id === "string" && d.date <= today && (
                               <LocalDoneButton id={e.local_id} done={Boolean(e.paired_activity_id)} className="mr-3 mt-1 text-xs font-semibold text-bark hover:underline" />
+                            )}
+                            {!past && e.category === "WORKOUT" && !e.paired_activity_id && (
+                              <div className="mt-1"><CantDoLink name={e.name ?? e.type ?? "prévue"} day={dayLabel(d.date)} /></div>
                             )}
                             {!past && e.category === "WORKOUT" && (
                               <AskButton label="Demander une modification au coach" className="mt-1 text-xs font-medium text-rust-dark hover:underline"
