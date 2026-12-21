@@ -207,7 +207,7 @@ export const sessionFeedback = pgTable("session_feedback", {
   activityId: text("activity_id").notNull(),     // id d'activité intervals.icu
   activityDate: text("activity_date").notNull(), // YYYY-MM-DD
   rpe: integer("rpe"),                           // effort perçu 1 à 10, null si reporté
-  feel: integer("feel"),                         // jambes : 1 très fortes ... 5 très faibles
+  feel: integer("feel"),                         // niveau d'énergie : 1 très fort ... 5 très faible
   skipped: boolean("skipped").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex("session_feedback_user_activity").on(t.userId, t.activityId)]);

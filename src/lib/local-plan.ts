@@ -50,7 +50,15 @@ export async function setLocalDone(userId: string, id: string, done: boolean, mi
 export async function localPlanText(userId: string, from: string, to: string) {
   const { rows } = await localPlan(userId, from, to);
   if (!rows.length) return "Aucune séance validée pour l'instant.";
-  return rows.map((r) => `${r.date} | ${r.sport} | "${r.name}" | ${r.durationMinutes}min | ${r.doneAt ? `faite${r.doneMinutes ? ` (${r.doneMinutes} min)` : ""}` : "pas encore faite"} | external_id ${r.externalId}`).join("\n");
+  // Ressenti noté dans l'app après une séance cochée (sinon le coach ne le voit pas sans intervals.icu).
+  const fb = await db.select().from(schema.sessionFeedback)
+    .where(and(eq(schema.sessionFeedback.userId, userId), eq(schema.sessionFeedback.skipped, false), gte(schema.sessionFeedback.activityDate, from)));
+  const ENERGY = ["", "très fort", "fort", "moyen", "faible", "très faible"];
+  const fbById = new Map(fb.map((f) => [f.activityId, [f.rpe ? `ressenti effort ${f.rpe}/10` : "", f.feel ? `énergie ${ENERGY[f.feel]}` : ""].filter(Boolean).join(", ")]));
+  return rows.map((r) => {
+    const f = fbById.get(`local-${r.id}`);
+    return `${r.date} | ${r.sport} | "${r.name}" | ${r.durationMinutes}min | ${r.doneAt ? `faite${r.doneMinutes ? ` (${r.doneMinutes} min)` : ""}${f ? `, ${f}` : ", ressenti non noté"}` : "pas encore faite"} | external_id ${r.externalId}`;
+  }).join("\n");
 }
 
 /**

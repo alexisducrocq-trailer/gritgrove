@@ -6,8 +6,9 @@ const RPE_HINT: Record<number, string> = {
   1: "Très facile", 2: "Facile", 3: "Facile", 4: "Confortable", 5: "Un peu soutenu",
   6: "Soutenu", 7: "Difficile", 8: "Très difficile", 9: "Presque à fond", 10: "À fond",
 };
+// Même échelle que « feel » dans intervals.icu (1 très fort ... 5 très faible), affichée de faible à fort.
 const FEEL = [
-  [1, "Très fortes"], [2, "Fortes"], [3, "Normales"], [4, "Faibles"], [5, "Très faibles"],
+  [5, "Très faible"], [4, "Faible"], [3, "Moyen"], [2, "Fort"], [1, "Très fort"],
 ] as const;
 
 export function SessionFeedbackCard({ activityId, date, label }: { activityId: string; date: string; label: string }) {
@@ -33,7 +34,7 @@ export function SessionFeedbackCard({ activityId, date, label }: { activityId: s
         <p className="mt-1 h-5 text-sm text-ink/60">{rpe ? RPE_HINT[rpe] : "1 très facile, 10 à fond"}</p>
       </div>
       <div>
-        <p className="label">Tes jambes</p>
+        <p className="label">Ton niveau d&apos;énergie pendant la séance</p>
         <div className="flex flex-wrap gap-1.5">
           {FEEL.map(([n, l]) => (
             <button key={n} type="button" onClick={() => setFeel(n)} aria-pressed={feel === n}

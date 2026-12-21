@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { hasImportedFeeling } from "@/lib/coach/context";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -62,7 +63,8 @@ export default async function AppPage() {
     ? new Set((await db.select({ id: schema.sessionFeedback.activityId }).from(schema.sessionFeedback)
         .where(and(eq(schema.sessionFeedback.userId, user.id), inArray(schema.sessionFeedback.activityId, recentActs.map((a) => String(a.id)))))).map((r) => r.id))
     : new Set<string>();
-  const toRate = recentActs.find((a) => !answered.has(String(a.id)));
+  // Le ressenti n'est demandé que si le fichier importé n'en porte pas déjà (RPE et niveau d'énergie saisis sur la montre ou dans intervals.icu).
+  const toRate = recentActs.find((a) => !answered.has(String(a.id)) && !hasImportedFeeling(a));
   const daysToGoal = profile.goalDate ? Math.round((Date.parse(profile.goalDate) - Date.parse(today)) / 86400_000) : null;
   const history = await getHistory(user.id);
   const draft = await getDraft(user.id);
