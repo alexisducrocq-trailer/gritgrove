@@ -6,6 +6,18 @@ import { dayLabel, fmtMin, type Day, type loadTraining } from "./training";
 
 type T = Awaited<ReturnType<typeof loadTraining>>;
 
+/**
+ * Semaines à afficher, dans l'ordre. Une semaine sans rien (ni prévu, ni fait, ni proposé) n'est pas listée :
+ * sept lignes « Repos » font croire qu'une validation n'a pas marché. Si plus rien n'est à faire cette
+ * semaine et que la suivante est prévue, la semaine à venir passe en premier.
+ */
+function weekOrder(days: Day[], today: string, proposedByDate: Map<string, ProposedWorkout[]>) {
+  const has = (w: number) => days.slice(w * 7, w * 7 + 7).some((d) => d.planned.length || d.done.length || proposedByDate.get(d.date)?.length);
+  const ahead = (w: number) => days.slice(w * 7, w * 7 + 7).some((d) => d.date >= today && (d.planned.length || proposedByDate.get(d.date)?.length));
+  const weeks = [0, 1].filter(has);
+  return weeks.length === 2 && !ahead(0) && ahead(1) ? [1, 0] : weeks;
+}
+
 /** Régularité et plan détaillé des deux semaines (onglet Plan, et colonne de gauche sur ordinateur). */
 export function PlanView({ today, days, regularity, showRegularity, pastWithPlan, regularityPct, proposedByDate, local = false }: {
   today: string; days: Day[]; regularity: T["regularity"]; showRegularity: boolean; pastWithPlan: T["pastWithPlan"];
@@ -45,9 +57,9 @@ export function PlanView({ today, days, regularity, showRegularity, pastWithPlan
               </details>
             </div>
           )}
-          {[0, 1].map((w) => (
+          {weekOrder(days, today, proposedByDate).map((w, rank) => (
             <div key={w} className="card p-0">
-              <h2 className="title-cd border-b border-line px-5 py-3.5 text-2xl">{w === 0 ? "Plan de la semaine" : "Semaine prochaine"}</h2>
+              <h2 className="title-cd border-b border-line px-5 py-3.5 text-2xl">{w === 0 ? "Plan de la semaine" : rank === 0 ? "Ta semaine à venir" : "Semaine prochaine"}</h2>
               <ul className="divide-y divide-bark/5">
                 {days.slice(w * 7, w * 7 + 7).map((d) => {
                   const isToday = d.date === today;

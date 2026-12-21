@@ -94,8 +94,11 @@ export default async function AppPage() {
   const nextDay = days.find((d) => d.date > today && d.planned.some(isSession));
   const nextSession = nextDay?.planned.find(isSession);
 
-  // Semaine en pastilles
-  const week = days.slice(0, 7).map((d, i) => {
+  // Semaine en pastilles. Plus rien à faire cette semaine et une semaine validée juste après
+  // (validation le week-end, par exemple) : on montre directement la semaine à venir.
+  const nothingLeftThisWeek = !days.slice(0, 7).some((d) => d.date >= today && (d.planned.some(isSession) || proposedByDate.has(d.date)));
+  const upcoming = nothingLeftThisWeek && days.slice(7).some((d) => d.planned.some(isSession));
+  const week = days.slice(upcoming ? 7 : 0, upcoming ? 14 : 7).map((d, i) => {
     const doneSec = d.done.reduce((a, x) => a + (x.moving_time ?? 0), 0);
     const planSec = d.planned.filter(isSession).reduce((a, e) => a + (e.moving_time ?? 0), 0);
     const proposed = (proposedByDate.get(d.date) ?? []).filter((w) => !w.external_id);
@@ -247,7 +250,7 @@ export default async function AppPage() {
 
           {hasPlan && (
             <div className="card">
-              <h2 className="title-cd text-2xl">Ta semaine</h2>
+              <h2 className="title-cd text-2xl">{upcoming ? "Ta semaine à venir" : "Ta semaine"}</h2>
               <ul className="mt-3 grid grid-cols-7 gap-1 text-center">
                 {week.map((d) => {
                   const cls = d.state === "done" ? "bg-rust text-white"
@@ -267,9 +270,10 @@ export default async function AppPage() {
                 })}
               </ul>
               <p className="mt-3 text-sm text-muted">
-                {weekPlanned ? `${weekPlanned} séance${weekPlanned > 1 ? "s" : ""} prévue${weekPlanned > 1 ? "s" : ""} cette semaine, ${weekDone ? `${weekDone} faite${weekDone > 1 ? "s" : ""}` : "aucune faite pour l'instant"}.` : weekDone ? `${weekDone} séance${weekDone > 1 ? "s" : ""} faite${weekDone > 1 ? "s" : ""} cette semaine.` : "Ta semaine apparaîtra ici dès que tu auras validé la proposition du coach."}
+                {upcoming ? `${weekPlanned} séance${weekPlanned > 1 ? "s" : ""} prévue${weekPlanned > 1 ? "s" : ""}, à partir du ${dayLabel(week.find((d) => d.state === "planned")?.date ?? days[7].date)}.`
+                  : weekPlanned ? `${weekPlanned} séance${weekPlanned > 1 ? "s" : ""} prévue${weekPlanned > 1 ? "s" : ""} cette semaine, ${weekDone ? `${weekDone} faite${weekDone > 1 ? "s" : ""}` : "aucune faite pour l'instant"}.` : weekDone ? `${weekDone} séance${weekDone > 1 ? "s" : ""} faite${weekDone > 1 ? "s" : ""} cette semaine.` : "Ta semaine apparaîtra ici dès que tu auras validé la proposition du coach."}
               </p>
-              {!weekPlanned && !weekDone && !draft && (
+              {!upcoming && !weekPlanned && !weekDone && !draft && (
                 <AskButton label="Propose-moi ma semaine à venir" text="Propose-moi ma semaine à venir." className="btn-primary mt-3" send />
               )}
             </div>
