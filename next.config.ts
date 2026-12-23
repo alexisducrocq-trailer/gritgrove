@@ -30,6 +30,14 @@ const nextConfig: NextConfig = {
       source: `/guides/${g}`, destination: "/guides/importer-son-historique", permanent: true,
     }));
   },
+  // La vérification TypeScript de la construction dépasse la mémoire de la petite machine Clever Cloud (XS, 1 Go)
+  // et bloque la mise en ligne. Elle est faite avant, par « npm run typecheck », obligatoire sur chaque PR.
+  typescript: { ignoreBuildErrors: true },
+  // Même raison : sans cartes de source ni cache sur disque, la construction tient dans environ 650 Mo.
+  experimental: {
+    turbopackSourceMaps: process.env.NODE_ENV !== "production",
+    turbopackFileSystemCacheForBuild: false,
+  },
   turbopack: {
     rules: {
       "*.css": { loaders: ["@tailwindcss/turbopack"] },

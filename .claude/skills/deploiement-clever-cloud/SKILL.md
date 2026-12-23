@@ -55,4 +55,5 @@ Demander un contrat HDS à un account manager Clever Cloud, puis recréer l'appl
 - Migrations : `CC_PRE_RUN_HOOK=npm run db:migrate`. Dépendances de dev nécessaires au build : `CC_NODE_DEV_DEPENDENCIES=install`.
 - Base PostgreSQL : variable `POSTGRESQL_ADDON_URI` injectée par l'add-on lié (accepter aussi `DATABASE_URL`).
 - Tâches planifiées : `clevercloud/cron.json` = tableau JSON de chaînes `"M H j m js commande"`, en UTC, chemins absolus avec `$ROOT`. Pour avoir les variables d'environnement, appeler un script exécutable dont la première ligne est `#! /bin/bash -l` (sans préfixer `/bin/bash`). Le cron tourne sur chaque instance : sortir si `$INSTANCE_NUMBER` n'est pas `0`.
+- Mémoire : une machine XS a 1 Go. La construction Next.js peut y mourir pendant « Running TypeScript », sans message clair. Désactiver cette vérification dans la construction (`typescript.ignoreBuildErrors`) quand la CI la fait déjà, couper cartes de source et cache Turbopack, et construire en CI avec 800 Mo pour détecter une dérive.
 - Heure locale française : planifier aux deux heures UTC possibles (été/hiver) et laisser l'app vérifier l'heure de Paris.

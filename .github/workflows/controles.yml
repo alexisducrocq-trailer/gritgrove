@@ -61,7 +61,11 @@ jobs:
       - name: Tests
         run: npm test
       - name: Construction de l'app
-        run: npm run build
+        # Un cœur et 800 Mo, comme la petite machine Clever Cloud (XS) : si la construction devient trop
+        # gourmande, elle échoue ici plutôt qu'à la mise en ligne.
+        run: |
+          sudo -E systemd-run --scope --quiet --uid="$(id -u)" --gid="$(id -g)" -p MemoryMax=800M -p MemorySwapMax=0 \
+            env "PATH=$PATH" "HOME=$HOME" taskset -c 0 npm run build
       - name: Parcours clés sur l'app démarrée
         run: |
           # Clé jetable : en production, la connexion (Better Auth) refuse de démarrer sans APP_ENCRYPTION_KEY.
