@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo, Footer } from "./brand";
+import { PrintOpenAll } from "./print-open-all";
 import { PrintButton } from "@/app/app/zones/print-button";
 
 /** Mise en page des guides publics : lisible sur téléphone et imprimable en A4 portrait. */
@@ -12,6 +13,7 @@ export function GuideLayout({ title, intro, updated, children }: { title: string
         <nav className="flex items-center gap-4 text-sm print:hidden">
           <Link href="/guides" className="font-semibold underline">Tous les guides</Link>
           <PrintButton />
+          <PrintOpenAll />
         </nav>
       </header>
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 print:p-0">

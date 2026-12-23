@@ -1,15 +1,9 @@
 /** Guides publics, lisibles sans compte. Sert à la page /guides et au plan du site. */
 export const GUIDES = [
   {
-    href: "/guides/importer-historique-garmin",
-    title: "Importer tout ton historique Garmin en une fois",
-    description: "Le chemin le plus simple si tu as une montre Garmin : une archive, un lien à coller, et tes années de séances sont là.",
-    updated: "2026-12-23",
-  },
-  {
-    href: "/guides/importer-historique-coros-wahoo",
-    title: "Importer ton historique Coros ou Wahoo",
-    description: "Télécharger tes anciennes séances depuis intervals.icu, ou déposer tes fichiers en une fois.",
+    href: "/guides/importer-son-historique",
+    title: "Importer ton historique Garmin, Coros ou Wahoo",
+    description: "Récupérer tes anciennes séances en une fois, avec la marche à suivre pour chaque marque.",
     updated: "2026-12-23",
   },
   {

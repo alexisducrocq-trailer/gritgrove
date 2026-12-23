@@ -38,9 +38,8 @@ export default function RelierServicesPage() {
       <GuideSection title="Récupère ton passé en une fois">
         <p>Une connexion récupère surtout les nouvelles séances. Pour les anciennes, demande une archive au service qui les détient :</p>
         <GuideSteps>
-          <GuideStep><strong>Garmin :</strong> demande l&apos;archive de ton compte, puis colle le lien reçu dans <Ui>Import All Garmin Data</Ui>, dans les réglages d&apos;intervals.icu. Ce lien expire au bout de 3 jours. Les étapes sont dans <Link href="/guides/importer-historique-garmin" className="underline">le guide pour importer son historique Garmin</Link>.</GuideStep>
-          <GuideStep><strong>Coros et Wahoo :</strong> la marche à suivre est dans <Link href="/guides/importer-historique-coros-wahoo" className="underline">le guide Coros et Wahoo</Link>.</GuideStep>
-          <GuideStep><strong>Strava :</strong> le principe est le même, avec un compte intervals.icu Supporter. Tout est détaillé dans <Link href="/guides/importer-historique-strava" className="underline">le guide pour importer son historique Strava</Link>.</GuideStep>
+          <GuideStep><strong>Garmin, Coros ou Wahoo :</strong> la marche à suivre de chaque marque est dans <Link href="/guides/importer-son-historique" className="underline">le guide pour importer son historique</Link>.</GuideStep>
+          <GuideStep><strong>Strava :</strong> tu demandes une archive, puis tu colles son lien dans intervals.icu, avec un compte Supporter. Tout est détaillé dans <Link href="/guides/importer-historique-strava" className="underline">le guide pour importer son historique Strava</Link>.</GuideStep>
         </GuideSteps>
         <p>Si tu as les deux, commence par la montre : ses fichiers sont les plus complets.</p>
       </GuideSection>

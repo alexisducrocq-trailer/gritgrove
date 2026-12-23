@@ -69,7 +69,7 @@ export default async function ConnecterPage({ searchParams }: PageProps<"/connec
               </p>
             )}
             <p className="mt-2 text-sm text-ink/75">
-              Tu veux récupérer tes anciennes séances ? Un guide pour <a href="/guides/importer-historique-garmin" target="_blank" rel="noopener" className="underline">Garmin</a>, un pour <a href="/guides/importer-historique-coros-wahoo" target="_blank" rel="noopener" className="underline">Coros et Wahoo</a>, un autre pour <a href="/guides/importer-historique-strava" target="_blank" rel="noopener" className="underline">Strava</a>.
+              Tu veux récupérer tes anciennes séances ? <a href="/faq" target="_blank" rel="noopener" className="underline">La FAQ explique comment, marque par marque</a>.
             </p>
           </li>
           <li className="card">

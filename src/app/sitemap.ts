@@ -7,6 +7,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: BASE },
     { url: `${BASE}/paris` },
+    { url: `${BASE}/faq` },
     { url: `${BASE}/guides` },
     ...GUIDES.map((g) => ({ url: `${BASE}${g.href}`, lastModified: g.updated })),
   ];
