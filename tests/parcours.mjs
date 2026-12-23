@@ -14,6 +14,7 @@ const checks = [
   { path: "/cgu", status: 200 },
   { path: "/mentions-legales", status: 200 },
   { path: "/guides", status: 200, text: "Importer tout ton historique Strava" },
+  { path: "/guides/importer-historique-garmin", status: 200, text: "Link to history file" },
   { path: "/guides/importer-historique-strava", status: 200, text: "Import All Strava Data" },
   { path: "/guides/relier-ses-services", status: 200, text: "Import All Garmin Data" },
   { path: "/sitemap.xml", status: 200, text: "/guides/importer-historique-strava" },

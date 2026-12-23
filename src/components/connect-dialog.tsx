@@ -102,7 +102,7 @@ export function ConnectDialog({ label, className, watch, oauthReady, startStep =
                 <p>Tu enregistres tes sorties avec Strava ? Strava interdit à intervals.icu de me les transmettre : tu coches donc tes séances ici, une fois faites. Si tu as une montre, connecte-la dans Settings, partie Connections.</p>
               )}
               <p className="text-muted">Tu peux aussi le faire plus tard : GritGrove fonctionne déjà, ton historique arrivera ensuite.</p>
-              <p className="text-muted">Tes anciennes séances sont sur Strava ? <a href="/guides/importer-historique-strava" target="_blank" rel="noopener" className="underline">Importe-les en une fois avec ce guide</a>.</p>
+              <p className="text-muted">Tu veux récupérer tes anciennes séances ? Un guide pour <a href="/guides/importer-historique-garmin" target="_blank" rel="noopener" className="underline">Garmin</a>, un autre pour <a href="/guides/importer-historique-strava" target="_blank" rel="noopener" className="underline">Strava</a>.</p>
               <div className="flex flex-wrap gap-2 pt-1">
                 <button type="button" className="btn-primary" onClick={() => go("https://intervals.icu/settings", 1)}>Ouvrir les réglages intervals.icu</button>
                 <button type="button" className="btn-ghost" onClick={() => setStep(2)}>{opened[1] ? "C'est fait" : "Plus tard"}</button>

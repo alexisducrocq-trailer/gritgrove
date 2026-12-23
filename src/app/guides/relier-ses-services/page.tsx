@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { GuideLayout, GuideSection, GuideStep, GuideSteps, Ui } from "@/components/guide-layout";
-import { GUIDES } from "@/lib/guides";
+import { guideAt } from "@/lib/guides";
 
-const guide = GUIDES[1];
+const guide = guideAt("/guides/relier-ses-services");
 
 export const metadata: Metadata = {
   title: guide.title,
@@ -38,7 +38,7 @@ export default function RelierServicesPage() {
       <GuideSection title="Récupère ton passé en une fois">
         <p>Une connexion récupère surtout les nouvelles séances. Pour les anciennes, demande une archive au service qui les détient :</p>
         <GuideSteps>
-          <GuideStep><strong>Garmin :</strong> demande l&apos;export sur <a href="https://www.garmin.com/en-US/account/datamanagement/exportdata/" target="_blank" rel="noopener" className="underline">la page de gestion des données de ton compte</a>. L&apos;email peut mettre plusieurs jours à arriver. Copie le lien du bouton de téléchargement et colle-le dans <Ui>Import All Garmin Data</Ui>, dans les réglages d&apos;intervals.icu.</GuideStep>
+          <GuideStep><strong>Garmin :</strong> demande l&apos;archive de ton compte, puis colle le lien reçu dans <Ui>Import All Garmin Data</Ui>, dans les réglages d&apos;intervals.icu. Ce lien expire au bout de 3 jours. Les étapes sont dans <Link href="/guides/importer-historique-garmin" className="underline">le guide pour importer son historique Garmin</Link>.</GuideStep>
           <GuideStep><strong>Strava :</strong> le principe est le même, avec un compte intervals.icu Supporter. Tout est détaillé dans <Link href="/guides/importer-historique-strava" className="underline">le guide pour importer son historique Strava</Link>.</GuideStep>
         </GuideSteps>
         <p>Si tu as les deux, commence par la montre : ses fichiers sont les plus complets.</p>

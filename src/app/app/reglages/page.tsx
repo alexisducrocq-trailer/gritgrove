@@ -33,7 +33,7 @@ export default async function ReglagesPage({ searchParams }: PageProps<"/app/reg
           {[
             { href: "/app/bilan", t: "Mon bilan", d: "Ta régularité, ta condition et le point du coach sur une page" },
             { href: "/app/zones", t: "Mes zones", d: feelOnly(profile?.sport, profile?.equipment?.watch) ? "Tes repères d'effort au ressenti" : "Tes repères de fréquence cardiaque et d'allure" },
-            { href: "/guides/importer-historique-strava", t: "Importer mon historique Strava", d: "Le guide pour charger tes anciennes séances en une fois" },
+            { href: "/guides", t: "Importer mon historique", d: "Les guides Garmin et Strava pour charger tes anciennes séances en une fois" },
             { href: "/app/coach-humain", t: "Coach humain : échanger avec Alexis", d: "Un coach humain pour un doute ou une grosse décision" },
             { href: "/app/avis", t: "Donner mon avis", d: "Ce qui te plaît, ce qui coince" },
           ].map((l) => (

@@ -1,6 +1,12 @@
 /** Guides publics, lisibles sans compte. Sert à la page /guides et au plan du site. */
 export const GUIDES = [
   {
+    href: "/guides/importer-historique-garmin",
+    title: "Importer tout ton historique Garmin en une fois",
+    description: "Le chemin le plus simple si tu as une montre Garmin : une archive, un lien à coller, et tes années de séances sont là.",
+    updated: "2026-12-23",
+  },
+  {
     href: "/guides/importer-historique-strava",
     title: "Importer tout ton historique Strava en une fois",
     description: "Demander ton archive à Strava, puis la charger dans intervals.icu avec un simple lien.",
@@ -13,3 +19,7 @@ export const GUIDES = [
     updated: "2026-12-23",
   },
 ] as const;
+
+export function guideAt(href: (typeof GUIDES)[number]["href"]) {
+  return GUIDES.find((g) => g.href === href)!;
+}

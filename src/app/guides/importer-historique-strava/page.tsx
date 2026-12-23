@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { GuideLayout, GuideSection, GuideStep, GuideSteps, Ui } from "@/components/guide-layout";
-import { GUIDES } from "@/lib/guides";
+import { guideAt } from "@/lib/guides";
 
-const guide = GUIDES[0];
+const guide = guideAt("/guides/importer-historique-strava");
 
 export const metadata: Metadata = {
   title: guide.title,
@@ -34,13 +34,12 @@ export default function ImporterStravaPage() {
 
       <GuideSection title="Avant de commencer">
         <p>
-          L&apos;import complet de Strava est réservé aux comptes Supporter d&apos;intervals.icu, à 4 $ par mois. Relier ta montre et
-          utiliser GritGrove reste possible avec un compte gratuit.
+          <strong>Tu as une montre Garmin ?</strong> Suis plutôt <Link href="/guides/importer-historique-garmin" className="underline">le guide
+          Garmin</Link> : tes séances y sont déjà, avec tous les détails, et tu évites l&apos;option payante ci-dessous.
         </p>
         <p>
-          Tu as une montre Garmin ? Commence plutôt par la relier directement à intervals.icu : Garmin propose sa propre archive, expliquée
-          dans <Link href="/guides/relier-ses-services" className="underline">le guide pour relier ses services</Link>. Tu n&apos;auras
-          peut-être pas besoin de Strava.
+          Ce guide-ci sert quand ton historique n&apos;existe que dans Strava. L&apos;import complet de Strava est réservé aux comptes Supporter
+          d&apos;intervals.icu, à 4 $ par mois. Relier ta montre et utiliser GritGrove reste possible avec un compte gratuit.
         </p>
       </GuideSection>
 
@@ -81,7 +80,7 @@ export default function ImporterStravaPage() {
       <GuideSection title="Si ça bloque">
         <ul className="list-disc space-y-2 pl-5 print:space-y-1">
           <li><strong>L&apos;import ne trouve rien.</strong> Certaines messageries modifient les liens des emails. Ouvre l&apos;email dans une autre messagerie, ou demande une nouvelle archive.</li>
-          <li><strong>Le lien ne marche plus.</strong> Il finit par expirer. Refais une demande chez Strava et utilise le nouveau lien dès que tu le reçois.</li>
+          <li><strong>Le lien ne marche plus.</strong> Il expire au bout de 7 jours. Refais une demande chez Strava pour en recevoir un nouveau.</li>
           <li><strong>L&apos;archive est trop lourde.</strong> Au-delà d&apos;environ 8 Go, intervals.icu la refuse. Passe alors par l&apos;ajout à la main, décrit plus bas.</li>
           <li><strong>Tu vois des doublons.</strong> Dans la liste d&apos;activités d&apos;intervals.icu, affiche la colonne Source et supprime la copie en trop.</li>
           <li><strong>Tu ne veux pas payer.</strong> Télécharge l&apos;archive, décompresse-la, puis ajoute à la main dans intervals.icu les fichiers de tes dernières semaines, par lots de 10 à 20.</li>
