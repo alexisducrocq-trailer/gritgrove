@@ -56,3 +56,4 @@ Les cibles peuvent être en zones (`Z2`), en % FTP (`75%`), en allure (`5:00/km 
 - Résumer les données côté serveur avant de les donner à un modèle d'IA (ex. une ligne par activité) : moins de tokens, moins de données personnelles transmises.
 - Gérer les fuseaux : `start_date_local` est en heure locale de l'athlète, sans fuseau.
 - Strava et Garmin : leurs API interdisent ou restreignent l'usage de leurs données par une IA tierce ; passer par intervals.icu, qui reçoit les données de l'utilisateur lui-même.
+- Les activités arrivées dans intervals.icu par la connexion Strava ne sont pas lisibles par l'API. Celles importées depuis l'archive Strava (« Import All Strava Data », compte Supporter) le sont. Pour un athlète Garmin, préférer l'archive Garmin (« Import All Garmin Data »), sans abonnement. Guides publics : `/guides`.

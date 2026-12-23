@@ -99,9 +99,10 @@ export function ConnectDialog({ label, className, watch, oauthReady, startStep =
               {watch === "montre" ? (
                 <p>Dans la fenêtre intervals.icu, ouvre Settings, puis la partie Connections, et connecte la marque de ta montre (Garmin, Coros, Suunto, Polar, Wahoo...). Pour Garmin, active aussi l&apos;envoi des entraînements planifiés : c&apos;est ce qui fait arriver les séances du coach sur ta montre.</p>
               ) : (
-                <p>Dans la fenêtre intervals.icu, ouvre Settings, puis la partie Connections, et connecte Strava. Tes sorties enregistrées avec Strava arriveront dans intervals.icu quelques minutes après chaque séance.</p>
+                <p>Tu enregistres tes sorties avec Strava ? Strava interdit à intervals.icu de me les transmettre : tu coches donc tes séances ici, une fois faites. Si tu as une montre, connecte-la dans Settings, partie Connections.</p>
               )}
               <p className="text-muted">Tu peux aussi le faire plus tard : GritGrove fonctionne déjà, ton historique arrivera ensuite.</p>
+              <p className="text-muted">Tu veux récupérer tes anciennes séances ? <a href="/faq" target="_blank" rel="noopener" className="underline">La FAQ explique comment, marque par marque</a>.</p>
               <div className="flex flex-wrap gap-2 pt-1">
                 <button type="button" className="btn-primary" onClick={() => go("https://intervals.icu/settings", 1)}>Ouvrir les réglages intervals.icu</button>
                 <button type="button" className="btn-ghost" onClick={() => setStep(2)}>{opened[1] ? "C'est fait" : "Plus tard"}</button>

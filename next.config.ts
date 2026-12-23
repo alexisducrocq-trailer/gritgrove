@@ -24,6 +24,12 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // Adresses présentes dans les premiers PDF envoyés, avant le regroupement des guides.
+  async redirects() {
+    return ["importer-historique-garmin", "importer-historique-coros-wahoo"].map((g) => ({
+      source: `/guides/${g}`, destination: "/guides/importer-son-historique", permanent: true,
+    }));
+  },
   turbopack: {
     rules: {
       "*.css": { loaders: ["@tailwindcss/turbopack"] },

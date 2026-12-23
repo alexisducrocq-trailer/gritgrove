@@ -13,6 +13,13 @@ const checks = [
   { path: "/confidentialite", status: 200 },
   { path: "/cgu", status: 200 },
   { path: "/mentions-legales", status: 200 },
+  { path: "/guides", status: 200, text: "Importer tout ton historique Strava" },
+  { path: "/guides/importer-son-historique", status: 200, text: "Link to history file" },
+  { path: "/guides/importer-historique-garmin", status: 308, location: "/guides/importer-son-historique" },
+  { path: "/faq", status: 200, text: "Import All Garmin Data" },
+  { path: "/guides/importer-historique-strava", status: 200, text: "Import All Strava Data" },
+  { path: "/guides/relier-ses-services", status: 200, text: "Relie ta montre à la source" },
+  { path: "/sitemap.xml", status: 200, text: "/guides/importer-historique-strava" },
   { path: "/manifest.webmanifest", status: 200 },
   { path: "/page-qui-n-existe-pas", status: 404 },
   // Espaces réservés : sans connexion, retour à la page de connexion.
