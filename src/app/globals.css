@@ -60,6 +60,10 @@ body {
   .zones-doc { break-inside: avoid; }
 }
 
+/* Guides publics : A4 portrait à l'impression. */
+@page guide { size: A4 portrait; margin: 12mm 14mm; }
+.guide-doc { page: guide; }
+
 /* Téléphone en 3D de la page d'accueil (src/components/phone-3d.tsx).
    --k règle la taille de toute la scène : plus petit sur mobile. */
 .phone3d-stage {

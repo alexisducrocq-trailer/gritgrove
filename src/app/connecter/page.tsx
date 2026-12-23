@@ -35,7 +35,7 @@ export default async function ConnecterPage({ searchParams }: PageProps<"/connec
           <p className="font-semibold text-bark">Pourquoi un compte intervals.icu ?</p>
           <p className="mt-1">
             C&apos;est normal et nécessaire. intervals.icu est un service gratuit, utilisé par de nombreux coachs et sportifs, qui fait le lien avec
-            ta montre ou Strava. Il fait deux choses pour toi : il récupère tes séances réalisées pour que le coach les analyse, et il envoie sur ta
+            ta montre. Il fait deux choses pour toi : il récupère tes séances réalisées pour que le coach les analyse, et il envoie sur ta
             montre les séances que tu valides. GritGrove ne se branche pas directement sur Garmin ou Strava, il passe par lui.
           </p>
         </div>
@@ -59,15 +59,18 @@ export default async function ConnecterPage({ searchParams }: PageProps<"/connec
               <p className="mt-1 text-sm text-ink/75">
                 Dans intervals.icu, ouvre Settings puis la section Connections, et connecte la marque de ta montre (Garmin, Coros, Suunto, Polar,
                 Wahoo...). Pour Garmin, active aussi l&apos;envoi des entraînements planifiés : c&apos;est ce qui fera apparaître les séances du coach sur
-                ta montre. L&apos;historique récent est importé automatiquement.
+                ta montre.
               </p>
             ) : (
               <p className="mt-1 text-sm text-ink/75">
-                Enregistre tes sorties avec l&apos;application Strava sur ton téléphone (gratuite). Dans intervals.icu, ouvre Settings, section
-                Connections, et connecte Strava. Tes séances apparaîtront dans intervals.icu quelques minutes après chaque sortie.
-                {watch === "aucun" && " Pas de téléphone sur toi en courant ? Le coach décrira les séances en minutes et en sensations, tu les noteras à la main dans intervals.icu."}
+                Si tu as une montre, connecte sa marque dans intervals.icu (Settings, section Connections). Sinon, rien à relier : tu coches tes
+                séances dans GritGrove une fois faites. Les sorties enregistrées avec l&apos;application Strava ne peuvent pas nous parvenir, car
+                Strava interdit à intervals.icu de les transmettre à d&apos;autres applications.
               </p>
             )}
+            <p className="mt-2 text-sm text-ink/75">
+              Tes anciennes séances sont sur Strava ? <a href="/guides/importer-historique-strava" target="_blank" rel="noopener" className="underline">Importe-les en une fois avec ce guide</a>.
+            </p>
           </li>
           <li className="card">
             <h2 className="font-semibold text-bark">3. Autorise GritGrove</h2>

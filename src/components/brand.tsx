@@ -17,6 +17,7 @@ export function Footer() {
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4">
         <p>GritGrove, version bêta. Les données sont hébergées en France.</p>
         <nav className="flex flex-wrap gap-4">
+          <Link href="/guides" className="hover:text-bark">Guides</Link>
           <Link href="/mentions-legales" className="hover:text-bark">Mentions légales</Link>
           <Link href="/confidentialite" className="hover:text-bark">Confidentialité</Link>
           <Link href="/cgu" className="hover:text-bark">CGU</Link>

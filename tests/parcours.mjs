@@ -13,6 +13,10 @@ const checks = [
   { path: "/confidentialite", status: 200 },
   { path: "/cgu", status: 200 },
   { path: "/mentions-legales", status: 200 },
+  { path: "/guides", status: 200, text: "Importer tout ton historique Strava" },
+  { path: "/guides/importer-historique-strava", status: 200, text: "Import All Strava Data" },
+  { path: "/guides/relier-ses-services", status: 200, text: "Import All Garmin Data" },
+  { path: "/sitemap.xml", status: 200, text: "/guides/importer-historique-strava" },
   { path: "/manifest.webmanifest", status: 200 },
   { path: "/page-qui-n-existe-pas", status: 404 },
   // Espaces réservés : sans connexion, retour à la page de connexion.
