@@ -36,6 +36,7 @@ export default function ImporterStravaPage() {
         <p>
           <strong>Tu as une montre Garmin ?</strong> Suis plutôt <Link href="/guides/importer-historique-garmin" className="underline">le guide
           Garmin</Link> : tes séances y sont déjà, avec tous les détails, et tu évites l&apos;option payante ci-dessous.
+          Pour une Coros ou un Wahoo, commence par <Link href="/guides/importer-historique-coros-wahoo" className="underline">ce guide</Link>.
         </p>
         <p>
           Ce guide-ci sert quand ton historique n&apos;existe que dans Strava. L&apos;import complet de Strava est réservé aux comptes Supporter

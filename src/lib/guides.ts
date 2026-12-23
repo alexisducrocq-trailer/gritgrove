@@ -7,6 +7,12 @@ export const GUIDES = [
     updated: "2026-12-23",
   },
   {
+    href: "/guides/importer-historique-coros-wahoo",
+    title: "Importer ton historique Coros ou Wahoo",
+    description: "Télécharger tes anciennes séances depuis intervals.icu, ou déposer tes fichiers en une fois.",
+    updated: "2026-12-23",
+  },
+  {
     href: "/guides/importer-historique-strava",
     title: "Importer tout ton historique Strava en une fois",
     description: "Demander ton archive à Strava, puis la charger dans intervals.icu avec un simple lien.",
