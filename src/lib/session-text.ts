@@ -12,6 +12,9 @@ const ACCENTS: Record<string, string> = {
   modere: "modéré", moderee: "modérée", foulee: "foulée", foulees: "foulées", montee: "montée", montees: "montées",
   detendu: "détendu", detendue: "détendue", cotes: "côtes", velo: "vélo", seance: "séance", etirements: "étirements",
   frequence: "fréquence", epaule: "épaule", epaules: "épaules", apres: "après", meme: "même", etre: "être", depart: "départ",
+  complete: "complète", completes: "complètes", eleve: "élevé", elevee: "élevée", coulee: "coulée", coulees: "coulées",
+  derniere: "dernière", dernieres: "dernières", premiere: "première", premieres: "premières", repetition: "répétition", repetitions: "répétitions",
+  frequences: "fréquences", controlee: "contrôlée", acceleree: "accélérée", energie: "énergie", resistance: "résistance", equilibre: "équilibre",
 };
 const WORDS = new RegExp(`(?<![\\p{L}])(${Object.keys(ACCENTS).join("|")})(?![\\p{L}])`, "giu");
 
