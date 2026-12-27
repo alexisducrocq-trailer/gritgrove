@@ -81,6 +81,10 @@ describe("consigne lisible dans l'app", () => {
       .toBe("- 1 h 30 Z2\n- 1 min 30 Z4\n- 3 min 5:30/km Pace\n- 20 min 95% FTP 90rpm\n- 10 min 220-240w\n- 2km Z3\n- 5.5km Z2\n- 15 min cote, 50m D+");
     expect(readableSession("- 400m vite", "Run", 60)).toBe("- 400m vite");
   });
+  it("remet les accents vus en ligne le 27 déc.", () => {
+    expect(readableSession("- 22m facile, phrases completes\n- 30m effort le plus eleve\n- 1m allonge la coulee", "Run", 60))
+      .toBe("- 22 min facile, phrases complètes\n- 30 min effort le plus élevé\n- 1 min allonge la coulée");
+  });
   it("laisse intactes les phrases d'explication", () => {
     const intro = "Type : seuil\nCe qu'elle travaille : tenir l'allure 10 km, 3 x 10 min.\nDans ton plan : elle prépare la sortie longue.";
     expect(readableSession(intro, "Run", 60)).toBe(intro);
