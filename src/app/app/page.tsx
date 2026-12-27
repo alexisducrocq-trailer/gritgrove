@@ -10,7 +10,9 @@ import { CantDoLink } from "./cant-do";
 import { EXTERNAL_PREFIX, oauthReady } from "@/lib/intervals";
 import { getHistory } from "@/lib/coach/engine";
 import { AppHeader } from "./nav";
-import { addDays, dayLabel, fmtMin, isRecent, isSession, loadTraining } from "./training";
+import { addDays, dayLabel, fmtMin, isRecent, isSession, loadTraining, sessionText } from "./training";
+import { countSessions, upcomingSentence } from "@/lib/week-count";
+import { hasRegularSession } from "@/lib/triathlon";
 import { PlanView } from "./plan-view";
 import { Chat } from "./chat";
 import { ProposalCard } from "./proposal";
@@ -107,10 +109,9 @@ export default async function AppPage() {
     const proposed = (proposedByDate.get(d.date) ?? []).filter((w) => !w.external_id);
     const state = doneSec ? "done" : d.planned.some(isSession) ? (d.date < today ? "missed" : "planned") : proposed.length ? "proposed" : "rest";
     const min = Math.round((doneSec || planSec || proposed.reduce((a, w) => a + w.duration_minutes * 60, 0)) / 60);
-    return { date: d.date, letter: WEEKDAY[i], state, min, today: d.date === today };
+    return { date: d.date, letter: WEEKDAY[i], state, min, today: d.date === today, planned: d.planned.filter(isSession).length, done: d.done.length };
   });
-  const weekPlanned = week.filter((d) => d.state !== "rest" && d.state !== "proposed").length;
-  const weekDone = week.filter((d) => d.state === "done").length;
+  const { sessions: weekPlanned, done: weekDone, days: weekDays } = countSessions(week);
 
   const tsb = latest ? Math.round((latest.ctl ?? 0) - (latest.atl ?? 0)) : null;
   const lastCoach = [...history].reverse().find((m) => m.role === "assistant")?.content;
@@ -203,7 +204,7 @@ export default async function AppPage() {
                     {e.description && (
                       <details className="group">
                         <summary className="btn-primary w-full cursor-pointer list-none">Voir le détail</summary>
-                        <pre className="mt-3 whitespace-pre-wrap rounded-xl bg-white/10 p-3 font-sans text-xs leading-relaxed text-white/85">{e.description}</pre>
+                        <pre className="mt-3 whitespace-pre-wrap rounded-xl bg-white/10 p-3 font-sans text-xs leading-relaxed text-white/85">{sessionText(e)}</pre>
                       </details>
                     )}
                     {local && typeof e.local_id === "string" && <LocalDoneButton id={e.local_id} />}
@@ -219,8 +220,17 @@ export default async function AppPage() {
                 ))
               ) : (
                 <>
-                  <p className="title-cd text-[2.1rem]">Repos</p>
-                  <p className="text-sm text-white/70">Récupérer fait partie de l&apos;entraînement.</p>
+                  {hasRegularSession(profile, today) ? (
+                    <>
+                      <p className="title-cd text-[2.1rem]">Ta séance régulière</p>
+                      <p className="text-sm text-white/70">Celle que tu as déclarée : {profile.equipment?.clubSessions}.</p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="title-cd text-[2.1rem]">Repos</p>
+                      <p className="text-sm text-white/70">Récupérer fait partie de l&apos;entraînement.</p>
+                    </>
+                  )}
                   {nextSession && nextDay && (
                     <p className="text-sm text-white/70">Prochaine séance : <span className="font-semibold text-white">{dayLabel(nextDay.date)}</span>, {nextSession.name ?? nextSession.type}{nextSession.moving_time ? ` (${fmtMin(nextSession.moving_time)})` : ""}.</p>
                   )}
@@ -277,7 +287,7 @@ export default async function AppPage() {
                 })}
               </ul>
               <p className="mt-3 text-sm text-muted">
-                {upcoming ? `${weekPlanned} séance${weekPlanned > 1 ? "s" : ""} prévue${weekPlanned > 1 ? "s" : ""}, à partir du ${dayLabel(week.find((d) => d.state === "planned")?.date ?? days[7].date)}.`
+                {upcoming ? upcomingSentence(weekPlanned, weekDays, dayLabel(week.find((d) => d.state === "planned")?.date ?? days[7].date))
                   : weekPlanned ? `${weekPlanned} séance${weekPlanned > 1 ? "s" : ""} prévue${weekPlanned > 1 ? "s" : ""} cette semaine, ${weekDone ? `${weekDone} faite${weekDone > 1 ? "s" : ""}` : "aucune faite pour l'instant"}.` : weekDone ? `${weekDone} séance${weekDone > 1 ? "s" : ""} faite${weekDone > 1 ? "s" : ""} cette semaine.` : "Ta semaine apparaîtra ici dès que tu auras validé la proposition du coach."}
               </p>
               {!upcoming && !weekPlanned && !weekDone && !draft && (
@@ -344,7 +354,7 @@ export default async function AppPage() {
         ) : (
         <section id="plan" className="hidden space-y-5 lg:col-start-1 lg:row-start-2 lg:block">
           <PlanView today={today} days={days} regularity={regularity} showRegularity={showRegularity} pastWithPlan={pastWithPlan}
-            regularityPct={regularityPct} proposedByDate={proposedByDate}  local={local} />
+            regularityPct={regularityPct} proposedByDate={proposedByDate}  local={local} isRegularDay={(d) => hasRegularSession(profile, d)} />
         </section>
         )}
       </main>

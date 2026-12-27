@@ -1,9 +1,10 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { IntervalsAuthError, IntervalsClient, type IcuActivity, type IcuEvent, type IcuWellness } from "@/lib/intervals";
+import { EXTERNAL_PREFIX, IntervalsAuthError, IntervalsClient, type IcuActivity, type IcuEvent, type IcuWellness } from "@/lib/intervals";
 import { todayParis } from "@/lib/coach/context";
 import { localPlan } from "@/lib/local-plan";
+import { readableSession } from "@/lib/session-text";
 
 /** Données d'entraînement partagées par les onglets Accueil et Plan. */
 export type Day = { date: string; planned: IcuEvent[]; done: IcuActivity[] };
@@ -28,6 +29,12 @@ export function dayLabel(dateStr: string) {
 }
 
 export const isSession = (e: IcuEvent) => e.category === "WORKOUT" || e.category.startsWith("RACE");
+
+/** Consigne affichée : seules les séances écrites par GritGrove sont mises en forme, pas les textes de l'athlète. */
+export function sessionText(e: IcuEvent) {
+  const mine = e.external_id?.startsWith(EXTERNAL_PREFIX);
+  return mine ? readableSession(e.description ?? "", e.type, e.moving_time ? e.moving_time / 60 : undefined) : e.description;
+}
 
 export async function loadTraining(userId: string) {
   const today = todayParis();

@@ -7,6 +7,7 @@ import { IntervalsGains } from "@/components/intervals-pitch";
 import { acceptProposal, discardProposal, removeProposedWorkout } from "./actions";
 import { useAskCoach } from "./ask";
 import { SPORT_LABEL } from "@/lib/sports";
+import { readableSession } from "@/lib/session-text";
 
 function dayLabel(date: string) {
   return new Date(`${date}T12:00:00Z`).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
@@ -71,11 +72,12 @@ export function ProposalCard({ summary, workouts, removals, connected, watch = "
                   </span>
                   <span className="block font-semibold text-bark">
                     {fmtMin(w.duration_minutes)}
+                    {w.fixed && <span className="ml-1 text-xs font-normal text-ink/60">(déjà prévue dans ta semaine)</span>}
                     {w.external_id && <span className="ml-1 text-xs font-normal text-ink/40">(modifie une séance prévue)</span>}
                   </span>
                 </span>
               </summary>
-              <pre className="mt-2 whitespace-pre-wrap rounded-lg bg-paper p-3 font-sans text-xs text-ink/80">{w.description}</pre>
+              <pre className="mt-2 whitespace-pre-wrap rounded-lg bg-paper p-3 font-sans text-xs text-ink/80">{readableSession(w.description, w.sport, w.duration_minutes)}</pre>
               <div className="mt-2 flex gap-4">
                 <button type="button" className="text-xs font-medium text-rust-dark hover:underline"
                   onClick={() => askCoach(`À propos de la séance « ${w.name} » du ${dayLabel(w.date)} : `)}>

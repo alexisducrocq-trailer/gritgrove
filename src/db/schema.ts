@@ -124,6 +124,7 @@ export const profiles = pgTable("profiles", {
   goalDate: date("goal_date"),
   goalTarget: text("goal_target"),
   goalDistanceKm: real("goal_distance_km"),
+  goalFormat: text("goal_format"),    // triathlon : "xs" | "s" | "m" | "l" | "xxl", ou distances en clair
   goalElevationM: integer("goal_elevation_m"),
   experience: text("experience"),     // "debutant" | "premier_marathon" (= pratique sans plan) | "confirme"
   weeklyVolume: text("weekly_volume"),// texte libre court ex "20 km"
@@ -186,6 +187,7 @@ export type ProposedWorkout = {
   description: string;
   duration_minutes: number;
   external_id?: string;    // séance GritGrove existante à remplacer
+  fixed?: boolean;         // séance régulière déclarée par l'athlète (triathlon, natation)
 };
 
 export const planProposals = pgTable("plan_proposals", {
