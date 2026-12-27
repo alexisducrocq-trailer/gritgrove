@@ -6,7 +6,7 @@ import { db, schema } from "@/db";
 import { IntervalsAuthError, IntervalsClient } from "../intervals";
 import { COACH_CHARTER } from "./prompt";
 import { buildContext } from "./context";
-import { TOOL_DEFS, runTool, type ToolCtx } from "./tools";
+import { toolDefsFor, runTool, type ToolCtx } from "./tools";
 import { COACH_MODEL, chooseKey, recordUsage } from "./billing";
 import { getDraft } from "./proposals";
 import { touchActivity } from "../activity";
@@ -42,7 +42,7 @@ export async function askCoach(userId: string, userText: string): Promise<CoachR
     context = await buildContext(profile, icu);
     const draft = await getDraft(userId);
     context += draft
-      ? `\n\nPROPOSITION EN ATTENTE DE VALIDATION (l'athlète la voit dans l'app)\n${draft.summary}\n${draft.workouts.map((w) => `${w.date} | ${w.sport} | "${w.name}" | ${w.duration_minutes}min${w.external_id ? ` | remplace ${w.external_id}` : ""}\n${w.description}`).join("\n\n")}${draft.removals.length ? `\nRetraits : ${draft.removals.map((r) => r.label).join(", ")}` : ""}`
+      ? `\n\nPROPOSITION EN ATTENTE DE VALIDATION (l'athlète la voit dans l'app)\n${draft.summary}\n${draft.workouts.map((w) => `${w.date} | ${w.sport} | "${w.name}" | ${w.duration_minutes}min${w.external_id ? ` | remplace ${w.external_id}` : ""}${w.fixed ? " | fixed (séance régulière déjà prévue)" : ""}\n${w.description}`).join("\n\n")}${draft.removals.length ? `\nRetraits : ${draft.removals.map((r) => r.label).join(", ")}` : ""}`
       : "\n\nAucune proposition en attente.";
   } catch (e) {
     if (e instanceof IntervalsAuthError) {
@@ -74,7 +74,7 @@ export async function askCoach(userId: string, userText: string): Promise<CoachR
           { type: "text", text: COACH_CHARTER, cache_control: { type: "ephemeral" } },
           { type: "text", text: `CONTEXTE DE L'ATHLÈTE\n${context}` },
         ],
-        tools: TOOL_DEFS,
+        tools: toolDefsFor(profile?.sport),
         cache_control: { type: "ephemeral" },
         messages,
       });

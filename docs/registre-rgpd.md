@@ -3,7 +3,7 @@
 | Traitement | Finalité | Données | Base légale | Durée | Destinataires |
 |---|---|---|---|---|---|
 | Comptes | Accès au service, connexion par mot de passe ou par lien email | email, dates, empreinte scrypt du mot de passe (facultatif), sessions (jeton, expiration, sans IP ni navigateur), jetons de lien (connexion 20 min et nouveau mot de passe 1 h, stockés hachés ; confirmation d'adresse 24 h, jeton signé non stocké), compteurs d'essais manqués et d'emails envoyés par empreinte d'adresse (24 h), compteurs d'essais par adresse IP (1 h) | Contrat | Vie du compte, 24 mois d'inactivité | Clever Cloud (FR), Brevo (FR) |
-| Profil | Personnaliser le coaching | prénom, objectif (course, date, distance, dénivelé, chrono visé), niveau, disponibilités, matériel, notes du coach | Contrat | Vie du compte | Clever Cloud (FR), Anthropic (US) |
+| Profil | Personnaliser le coaching | prénom, objectif (course, date, distance ou format de triathlon, dénivelé, chrono visé), niveau, disponibilités, matériel, notes du coach | Contrat | Vie du compte | Clever Cloud (FR), Anthropic (US) |
 | Données d'entraînement et de santé | Analyse et planification | activités, FC, HRV, sommeil, ressenti, seuils et zones (lus à la volée sur intervals.icu, non stockés) | Consentement explicite (art. 9.2.a) | Non conservées | Anthropic (US, DPF/CCT) |
 | Conversation | Continuité du coaching | messages | Contrat | Vie du compte | Clever Cloud (FR), Anthropic (US) |
 | Usage IA | Plafonner le quota offert | tokens, coût | Intérêt légitime | Vie du compte | Clever Cloud (FR) |

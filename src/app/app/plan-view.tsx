@@ -3,7 +3,7 @@ import type { ProposedWorkout } from "@/db/schema";
 import { AskButton } from "./ask";
 import { LocalDoneButton } from "./local-done";
 import { CantDoLink } from "./cant-do";
-import { dayLabel, fmtMin, type Day, type loadTraining } from "./training";
+import { dayLabel, fmtMin, sessionText, type Day, type loadTraining } from "./training";
 
 type T = Awaited<ReturnType<typeof loadTraining>>;
 
@@ -20,9 +20,11 @@ function weekOrder(days: Day[], today: string, proposedByDate: Map<string, Propo
 }
 
 /** Régularité et plan détaillé des deux semaines (onglet Plan, et colonne de gauche sur ordinateur). */
-export function PlanView({ today, days, regularity, showRegularity, pastWithPlan, regularityPct, proposedByDate, local = false }: {
+export function PlanView({ today, days, regularity, showRegularity, pastWithPlan, regularityPct, proposedByDate, local = false, isRegularDay = () => false }: {
   today: string; days: Day[]; regularity: T["regularity"]; showRegularity: boolean; pastWithPlan: T["pastWithPlan"];
   regularityPct: number | null; proposedByDate: Map<string, ProposedWorkout[]>; local?: boolean;
+  /** Séance régulière déclarée ce jour-là : on ne peut pas écrire « Repos ». */
+  isRegularDay?: (date: string) => boolean;
 }) {
   return (
     <>
@@ -84,7 +86,7 @@ export function PlanView({ today, days, regularity, showRegularity, pastWithPlan
                               {e.category.startsWith("RACE") && <span className="mr-1.5 inline-block rounded bg-rust px-1.5 text-xs font-semibold text-white">course</span>}
                               {e.name ?? e.type} <span className="text-ink/50">{fmtMin(e.moving_time)}</span>
                             </summary>
-                            {e.description && <pre className="mt-1 whitespace-pre-wrap rounded-lg bg-paper p-3 font-sans text-xs text-ink/80">{e.description}</pre>}
+                            {e.description && <pre className="mt-1 whitespace-pre-wrap rounded-lg bg-paper p-3 font-sans text-xs text-ink/80">{sessionText(e)}</pre>}
                             {local && typeof e.local_id === "string" && d.date <= today && (
                               <LocalDoneButton id={e.local_id} done={Boolean(e.paired_activity_id)} className="mr-3 mt-1 text-xs font-semibold text-bark hover:underline" />
                             )}
@@ -99,11 +101,11 @@ export function PlanView({ today, days, regularity, showRegularity, pastWithPlan
                         ))}
                         {(proposedByDate.get(d.date) ?? []).filter((w) => !w.external_id).map((w, j) => (
                           <p key={`p${j}`} className="text-ink/70">
-                            <span className="mr-1.5 inline-block rounded border border-dashed border-rust px-1.5 text-xs font-semibold text-rust-dark">proposé</span>
+                            <span className="mr-1.5 inline-block rounded border border-dashed border-rust px-1.5 text-xs font-semibold text-rust-dark">{w.fixed ? "déjà prévue" : "proposé"}</span>
                             {w.name} <span className="text-ink/50">{fmtMin(w.duration_minutes * 60)}</span>
                           </p>
                         ))}
-                        {!d.done.length && !d.planned.length && !proposedByDate.get(d.date)?.length && <p className="text-ink/30">Repos</p>}
+                        {!d.done.length && !d.planned.length && !proposedByDate.get(d.date)?.length && (isRegularDay(d.date) ? <p className="text-ink/70">Ta séance régulière, déjà prévue</p> : <p className="text-ink/30">Repos</p>)}
                       </div>
                     </li>
                   );

@@ -6,8 +6,10 @@ import { db, schema } from "@/db";
 import { EXTERNAL_PREFIX, type IntervalsClient } from "../intervals";
 import { activityLine, wellnessLine, eventLine } from "./context";
 import { saveDraft } from "./proposals";
+import { localPlan } from "../local-plan";
 import { cancelTest, recordResults, scheduleTest } from "../zone-tests";
 import { parsePace } from "../zones";
+import { missingRegularDates, swims } from "../triathlon";
 
 const dateRe = /^\d{4}-\d{2}-\d{2}$/;
 const DateStr = z.string().regex(dateRe);
@@ -27,6 +29,7 @@ const schemas = {
       description: z.string().min(1).max(4000),
       duration_minutes: z.number().int().min(5).max(600),
       external_id: z.string().optional(),
+      fixed: z.boolean().optional(),
     })).max(28),
     remove_event_ids: z.array(z.number().int()).max(28).optional(),
   }),
@@ -118,7 +121,33 @@ TOOL_DEFS.push(
   },
 );
 
+/**
+ * Outils proposés au coach. Triathlon et natation : propose_plan accepte en plus « fixed » (séance régulière déclarée).
+ * Les autres sports reçoivent exactement TOOL_DEFS.
+ */
+export function toolDefsFor(sport: string | null | undefined): Anthropic.Beta.BetaTool[] {
+  if (!swims(sport)) return TOOL_DEFS;
+  const defs = structuredClone(TOOL_DEFS);
+  const plan = defs.find((t) => t.name === "propose_plan")!;
+  const workouts = (plan.input_schema.properties as { workouts: { items: { properties: Record<string, unknown> } } }).workouts;
+  workouts.items.properties.fixed = { type: "boolean", description: "true pour une séance régulière déjà prévue par l'athlète (club, piscine...), affichée « déjà prévue » dans l'app" };
+  return defs;
+}
+
 export type ToolCtx = { userId: string; icu: IntervalsClient | null; proposalChanged: boolean };
+
+/** Rappel au coach si une séance régulière déclarée manque dans la semaine proposée (triathlon et natation seulement). */
+async function regularSessionHint(ctx: ToolCtx, dates: string[]): Promise<string> {
+  const [p] = await db.select({ sport: schema.profiles.sport, equipment: schema.profiles.equipment }).from(schema.profiles).where(eq(schema.profiles.userId, ctx.userId));
+  if (!p || !missingRegularDates(p, dates).length) return "";
+  const sorted = [...dates].sort();
+  const [from, to] = [sorted[0], sorted[sorted.length - 1]];
+  const events = ctx.icu ? await ctx.icu.events(from, to).catch(() => []) : (await localPlan(ctx.userId, from, to)).events;
+  const missing = missingRegularDates(p, dates, events.map((e) => e.start_date_local.slice(0, 10)));
+  return missing.length
+    ? ` Attention : l'athlète a déclaré une séance régulière (« ${p.equipment?.clubSessions} ») et la proposition n'a rien le ${missing.join(", ")}. Rappelle propose_plan avec la liste complète et cette séance (fixed: true), sauf si l'athlète t'a dit qu'elle n'a pas lieu.`
+    : "";
+}
 
 export async function runTool(name: string, rawInput: unknown, ctx: ToolCtx): Promise<string> {
   if (name === "save_athlete_note") {
@@ -165,7 +194,8 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolCtx): Pr
     removals = removals.slice(0, 28);
     await saveDraft(ctx.userId, i.summary, i.workouts, removals);
     ctx.proposalChanged = true;
-    return `Proposition enregistrée (${i.workouts.length} séance(s), ${removals.length} retrait(s)). Elle s'affiche dans l'app ; l'athlète peut la commenter ou la valider. Ne la recopie pas en entier dans ta réponse.`;
+    const hint = await regularSessionHint(ctx, i.workouts.map((w) => w.date));
+    return `Proposition enregistrée (${i.workouts.length} séance(s), ${removals.length} retrait(s)). Elle s'affiche dans l'app ; l'athlète peut la commenter ou la valider. Ne la recopie pas en entier dans ta réponse.${hint}`;
   }
   const icu = ctx.icu;
   if (!icu) return "intervals.icu n'est pas encore relié : pas d'historique disponible. Appuie-toi sur le profil déclaré.";

@@ -3,6 +3,8 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { saveOnboarding, type OnboardingInput } from "./actions";
 import { onboardingSteps, type Goal, type StepId } from "./steps";
+import { readNumber, toInt, toNumber } from "./numbers";
+import { TRI_FORMATS } from "@/lib/triathlon";
 
 const DAYS = [
   ["lun", "Lundi"], ["mar", "Mardi"], ["mer", "Mercredi"], ["jeu", "Jeudi"],
@@ -61,14 +63,6 @@ function Question({ title, hint, children }: { title: string; hint?: string; chi
 
 const Optional = () => <span className="font-normal text-ink/50">(facultatif)</span>;
 
-function toNumber(v: string) {
-  const n = Number(v.replace(",", ".").replace(/[^\d.]/g, ""));
-  return v.trim() && n > 0 ? Math.round(n * 1000) / 1000 : undefined;
-}
-function toInt(v: string) {
-  const n = toNumber(v);
-  return n === undefined ? undefined : Math.round(n);
-}
 const showElevationFor = (sport: Sport) => sport !== "course" && sport !== "natation";
 
 export function Wizard({ initial, parcours }: { initial: Initial; parcours: "paris" | "general" }) {
@@ -81,6 +75,10 @@ export function Wizard({ initial, parcours }: { initial: Initial; parcours: "par
   const [goalDate, setGoalDate] = useState(initial.goalChoice === "course" ? initial.goalDate ?? "" : fromParis ? PARIS.date : "");
   const [goalDistance, setGoalDistance] = useState(initial.goalChoice === "course" && initial.goalDistanceKm ? String(initial.goalDistanceKm).replace(".", ",") : fromParis ? PARIS.distance : "");
   const [goalElevation, setGoalElevation] = useState(initial.goalChoice === "course" && initial.goalElevationM != null ? String(initial.goalElevationM) : "");
+  // Triathlon : un format au lieu d'une distance. « autre » ouvre un champ libre.
+  const knownFormat = !initial.goalFormat || TRI_FORMATS.some(([k]) => k === initial.goalFormat);
+  const [goalFormat, setGoalFormat] = useState(knownFormat ? initial.goalFormat ?? "" : "autre");
+  const [goalFormatDetail, setGoalFormatDetail] = useState(knownFormat ? "" : initial.goalFormat ?? "");
   const [sport, setSport] = useState<Sport | null>(initial.sport ?? (fromParis ? "course" : null));
   const [sportDetail, setSportDetail] = useState(initial.sportDetail ?? "");
   const [experience, setExperience] = useState<OnboardingInput["experience"] | null>(initial.experience ?? null);
@@ -106,7 +104,7 @@ export function Wizard({ initial, parcours }: { initial: Initial; parcours: "par
   const current = steps[index];
 
   // Brouillon local : une pause, un rechargement ou une nouvelle version du site ne fait rien perdre.
-  const snapshot = { stepId, firstName, goal, goalName, goalDate, goalDistance, goalElevation, sport, sportDetail, goalTarget, experience, weeklyVolume, days, notes, watch, homeTrainer, treadmill, hills, closedCircuit, clubSessions };
+  const snapshot = { stepId, firstName, goal, goalName, goalDate, goalDistance, goalElevation, goalFormat, goalFormatDetail, sport, sportDetail, goalTarget, experience, weeklyVolume, days, notes, watch, homeTrainer, treadmill, hills, closedCircuit, clubSessions };
   const restored = useRef(false);
   useEffect(() => {
     if (restored.current) return;
@@ -128,6 +126,8 @@ export function Wizard({ initial, parcours }: { initial: Initial; parcours: "par
       if (d.sportDetail !== undefined) setSportDetail(d.sportDetail);
       if (d.goalDistance !== undefined) setGoalDistance(d.goalDistance);
       if (d.goalElevation !== undefined) setGoalElevation(d.goalElevation);
+      if (d.goalFormat !== undefined) setGoalFormat(d.goalFormat);
+      if (d.goalFormatDetail !== undefined) setGoalFormatDetail(d.goalFormatDetail);
       if (d.experience !== undefined) setExperience(d.experience);
       if (d.weeklyVolume !== undefined) setWeeklyVolume(d.weeklyVolume);
       if (d.days) setDays({ ...NO_DAYS, ...d.days });
@@ -154,6 +154,9 @@ export function Wizard({ initial, parcours }: { initial: Initial; parcours: "par
   const missingDays = DAYS.filter(([k]) => days[k] === null).length;
   const isMarathon = /marathon/i.test(goalName);
   const showElevation = sport !== null && showElevationFor(sport);
+  const isTri = sport === "triathlon";
+  const distanceUnclear = !isTri && readNumber(goalDistance) === "ambigu";
+  const elevationUnclear = showElevation && readNumber(goalElevation) === "ambigu";
   const isLast = index === steps.length - 1;
 
   function goNext(list: StepId[] = steps) {
@@ -171,7 +174,7 @@ export function Wizard({ initial, parcours }: { initial: Initial; parcours: "par
 
   const canNext: Record<StepId, boolean> = {
     objectif: goal !== null,
-    course: Boolean(goalName.trim() && goalDate),
+    course: Boolean(goalName.trim() && goalDate) && !distanceUnclear && !elevationUnclear,
     sport: sport !== null && (sport !== "autre" || sportDetail.trim() !== ""),
     niveau: experience !== null,
     volume: weeklyVolume !== "",
@@ -192,7 +195,8 @@ export function Wizard({ initial, parcours }: { initial: Initial; parcours: "par
       goalDate: goal === "course" ? goalDate : "",
       goalTarget: goalTarget || undefined,
       sportDetail: sport === "autre" ? sportDetail || undefined : undefined,
-      goalDistanceKm: goal === "course" ? toNumber(goalDistance) : undefined,
+      goalDistanceKm: goal === "course" && !isTri ? toNumber(goalDistance) : undefined,
+      goalFormat: goal === "course" && isTri ? (goalFormat === "autre" ? goalFormatDetail : goalFormat) || undefined : undefined,
       goalElevationM: goal === "course" && showElevation ? toInt(goalElevation) : undefined,
       experience, weeklyVolume,
       days: Object.fromEntries(DAYS.map(([k]) => [k, days[k] ?? 0])) as Record<Day, number>,
@@ -255,14 +259,30 @@ export function Wizard({ initial, parcours }: { initial: Initial; parcours: "par
               <label className="label" htmlFor="goalDate">Date</label>
               <input id="goalDate" type="date" className="input" value={goalDate} onChange={(e) => setGoalDate(e.target.value)} />
             </div>
-            <div>
-              <label className="label" htmlFor="goalDistance">Distance en km <Optional /></label>
-              <input id="goalDistance" className="input" inputMode="decimal" value={goalDistance} onChange={(e) => setGoalDistance(e.target.value)} placeholder="Ex. 21,1" />
-            </div>
+            {isTri ? (
+              <div>
+                <label className="label" htmlFor="goalFormat">Format <Optional /></label>
+                <select id="goalFormat" className="input" value={goalFormat} onChange={(e) => setGoalFormat(e.target.value)}>
+                  <option value="">Je ne sais pas encore</option>
+                  {TRI_FORMATS.map(([k, name, distances]) => <option key={k} value={k}>{name} : {distances}</option>)}
+                  <option value="autre">Autre format</option>
+                </select>
+                {goalFormat === "autre" && (
+                  <input aria-label="Distances de natation, vélo et course" className="input mt-2" maxLength={80} value={goalFormatDetail} onChange={(e) => setGoalFormatDetail(e.target.value)} placeholder="Ex. 1 km de natation, 30 km de vélo, 8 km de course" />
+                )}
+              </div>
+            ) : (
+              <div>
+                <label className="label" htmlFor="goalDistance">Distance en km <Optional /></label>
+                <input id="goalDistance" className="input" inputMode="decimal" value={goalDistance} onChange={(e) => setGoalDistance(e.target.value)} placeholder="Ex. 21,1" aria-invalid={distanceUnclear} />
+                {distanceUnclear && <p role="alert" className="mt-1 text-sm text-rust-dark">Écris une seule distance, en kilomètres. Par exemple 21,1.</p>}
+              </div>
+            )}
             {showElevation && (
               <div>
                 <label className="label" htmlFor="goalElevation">Dénivelé positif en m <Optional /></label>
-                <input id="goalElevation" className="input" inputMode="numeric" value={goalElevation} onChange={(e) => setGoalElevation(e.target.value)} placeholder="Ex. 1500" />
+                <input id="goalElevation" className="input" inputMode="numeric" value={goalElevation} onChange={(e) => setGoalElevation(e.target.value)} placeholder="Ex. 1500" aria-invalid={elevationUnclear} />
+                {elevationUnclear && <p role="alert" className="mt-1 text-sm text-rust-dark">Écris un seul nombre, en mètres. Par exemple 1500.</p>}
               </div>
             )}
           </div>

@@ -9,6 +9,7 @@ import { AppHeader } from "../nav";
 import { PlanView } from "../plan-view";
 import { EmptyWeek } from "../empty-week";
 import { loadTraining } from "../training";
+import { hasRegularSession } from "@/lib/triathlon";
 
 export const metadata = { title: "Plan" };
 
@@ -39,7 +40,7 @@ export default async function PlanPage() {
               </Link>
             )}
             {!draft && !t.days.some((d) => d.planned.length || d.done.length) ? <EmptyWeek /> : <PlanView today={t.today} days={t.days} regularity={t.regularity} showRegularity={t.showRegularity} pastWithPlan={t.pastWithPlan}
-              regularityPct={t.regularityPct} proposedByDate={proposedByDate} local={t.local} />}
+              regularityPct={t.regularityPct} proposedByDate={proposedByDate} local={t.local} isRegularDay={(d) => hasRegularSession(profile, d)} />}
           </>
         )}
       </main>

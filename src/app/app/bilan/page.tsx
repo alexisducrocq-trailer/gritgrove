@@ -7,6 +7,7 @@ import { IntervalsClient, type IcuActivity, type IcuEvent, type IcuWellness } fr
 import { localPlan } from "@/lib/local-plan";
 import { todayParis } from "@/lib/coach/context";
 import { zoneSportsFor, zoneState } from "@/lib/zone-tests";
+import { SWIM_ZONES, goalDistanceText, swims } from "@/lib/triathlon";
 import { PROFILE_SPORT, SPORT_TITLE, feelOnly, paceText } from "@/lib/zones";
 import { addDays, buildWeeks, freshness, mondayOf, projectCtl, verdict, type BilanWeek } from "@/lib/bilan";
 import { AskButton } from "../ask";
@@ -88,7 +89,9 @@ export default async function BilanPage() {
   kpis.push({ v: String(upcoming), l: "séance" + (upcoming > 1 ? "s" : "") + " prévue" + (upcoming > 1 ? "s" : "") + " dans 14 jours", accent: upcoming === 0 });
 
   const sports = zoneSportsFor(profile.sport);
-  const zones = await Promise.all(sports.map(async (s) => ({ s, ...(await zoneState(user.id, s)) })));
+  const states = await Promise.all(sports.map(async (s) => ({ s, ...(await zoneState(user.id, s)) })));
+  // Nageur : la course à pied n'apparaît que s'il a déjà des valeurs ou un test prévu.
+  const zones = profile.sport === "natation" ? states.filter((z) => z.current || z.planned) : states;
   const byFeel = feelOnly(profile.sport, profile.equipment?.watch);
   const noData = !local && (!icu || failed);
 
@@ -182,6 +185,12 @@ export default async function BilanPage() {
                   </div>
                 );
               })}
+              {swims(profile.sport) && (
+                <div className="rounded-2xl bg-paper p-4">
+                  <h3 className="font-semibold">Natation</h3>
+                  <p className="mt-1 text-sm text-ink/75">Au ressenti, sur une échelle de 10 : {SWIM_ZONES.map((z) => `${z.name.toLowerCase()} ${z.rpe}`).join(", ")}.</p>
+                </div>
+              )}
             </div>
             <Link href="/app/zones" className="btn-ghost mt-4 print:hidden">Voir mes zones en détail</Link>
           </Section>
@@ -194,7 +203,7 @@ export default async function BilanPage() {
                     {daysToGoal != null && daysToGoal >= 0 && <span className="mb-2 inline-block rounded-full bg-rust px-3 py-0.5 text-[13px] font-semibold text-white">J-{daysToGoal}</span>}
                     <h3 className="title-cd text-2xl">{profile.goalName ?? "Ton objectif"}</h3>
                     <p className="mt-1 text-sm text-ink/75">
-                      {[profile.goalDate && `le ${long(profile.goalDate)}`, profile.goalDistanceKm && `${num(profile.goalDistanceKm)} km`, profile.goalElevationM && `${num(profile.goalElevationM)} m de D+`, profile.goalTarget && `visée : ${profile.goalTarget}`].filter(Boolean).join(", ")}
+                      {[profile.goalDate && `le ${long(profile.goalDate)}`, goalDistanceText(profile, num), profile.goalElevationM && `${num(profile.goalElevationM)} m de D+`, profile.goalTarget && `visée : ${profile.goalTarget}`].filter(Boolean).join(", ")}
                     </p>
                   </>
                 ) : (

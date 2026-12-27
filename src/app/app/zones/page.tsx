@@ -6,6 +6,7 @@ import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { zoneSportsFor, zoneState } from "@/lib/zone-tests";
 import { FEEL_ZONES, PREPARATION, PROFILE_SPORT, PROTOCOL, SPORT_TITLE, SV1_AFTER, SV2_AFTER, ZONES, feelOnly, hasValues, paceText, zoneReference, zoneValues, type ZoneSport } from "@/lib/zones";
+import { SWIM_ZONES, swims } from "@/lib/triathlon";
 import { todayParis } from "@/lib/coach/context";
 import { AppHeader } from "../nav";
 import { PrintButton } from "./print-button";
@@ -20,8 +21,20 @@ export default async function ZonesPage({ searchParams }: PageProps<"/app/zones"
   const user = await requireUser();
   const [profile] = await db.select().from(schema.profiles).where(eq(schema.profiles.userId, user.id));
   if (!profile?.onboardedAt) redirect("/onboarding");
-  const sports = zoneSportsFor(profile.sport);
   const asked = (await searchParams).sport;
+  let sports = zoneSportsFor(profile.sport);
+  if (profile.sport === "natation") {
+    // Nageur : la course à pied n'a sa place ici que s'il a déjà des valeurs ou un test prévu.
+    const { current: c, planned: p } = await zoneState(user.id, "course");
+    if (!c && !p) sports = [];
+  }
+  const swimTab = swims(profile.sport);
+  if (swimTab && (asked === "natation" || !sports.length || (profile.sport === "natation" && !asked))) {
+    // Sans montre ni valeurs, course et vélo partagent la page au ressenti : un seul onglet pour les deux.
+    const states = await Promise.all(sports.map((s) => zoneState(user.id, s)));
+    const feel = sports.length > 1 && feelOnly(profile.sport, profile.equipment?.watch) && !states.some((z) => z.current || z.planned);
+    return <SwimZonesPage firstName={profile.firstName} tabs={<Tabs sports={sports} active="natation" swim feel={feel} />} />;
+  }
   const sport: ZoneSport = sports.includes(asked as ZoneSport) ? (asked as ZoneSport) : sports[0];
   const { current, planned } = await zoneState(user.id, sport);
   const t = current ?? null;
@@ -34,7 +47,10 @@ export default async function ZonesPage({ searchParams }: PageProps<"/app/zones"
 
   // Marche ou pas de montre, et rien de mesuré : une version au ressenti, sans pourcentages ni test.
   if (!filled && !planned && feelOnly(profile.sport, profile.equipment?.watch)) {
-    return <FeelZonesPage firstName={profile.firstName} sportName={PROFILE_SPORT[profile.sport] ?? "Endurance"} />;
+    const others = swimTab ? await Promise.all(sports.filter((s) => s !== sport).map((s) => zoneState(user.id, s))) : [];
+    const sharedFeel = sports.length > 1 && !others.some((z) => z.current || z.planned);
+    return <FeelZonesPage firstName={profile.firstName} sportName={swimTab ? (sharedFeel ? "Course et vélo" : SPORT_TITLE[sport]) : PROFILE_SPORT[profile.sport] ?? "Endurance"}
+      tabs={swimTab ? <Tabs sports={sports} active={sport} swim feel={sharedFeel} /> : null} />;
   }
 
   const headline: [string, string][] = [];
@@ -49,13 +65,7 @@ export default async function ZonesPage({ searchParams }: PageProps<"/app/zones"
       <div className="contents print:hidden"><AppHeader /></div>
       <main className="mx-auto w-full max-w-6xl flex-1 space-y-4 px-4 py-5 print:max-w-none print:p-0">
         <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-          {sports.length > 1 ? (
-            <nav className="flex gap-2">
-              {sports.map((s) => (
-                <Link key={s} href={`/app/zones?sport=${s}`} className={`rounded-full px-4 py-2 text-sm font-semibold ${s === sport ? "bg-night text-white" : "border border-line bg-white"}`}>{SPORT_TITLE[s]}</Link>
-              ))}
-            </nav>
-          ) : <span />}
+          <Tabs sports={sports} active={sport} swim={swimTab} />
           <PrintButton />
         </div>
 
@@ -163,13 +173,13 @@ export default async function ZonesPage({ searchParams }: PageProps<"/app/zones"
 }
 
 /** Document « Mes zones » au ressenti : trois zones, l'échelle sur 10 et le test de la parole. */
-function FeelZonesPage({ firstName, sportName }: { firstName: string | null; sportName: string }) {
+function FeelZonesPage({ firstName, sportName, tabs }: { firstName: string | null; sportName: string; tabs?: React.ReactNode }) {
   return (
     <div className="flex min-h-full flex-col">
       {/* « contents » : la réserve de la barre d'onglets reste en bas de page (sinon grand vide en haut sur téléphone). */}
       <div className="contents print:hidden"><AppHeader /></div>
       <main className="mx-auto w-full max-w-4xl flex-1 space-y-4 px-4 py-5 print:max-w-none print:p-0">
-        <div className="flex justify-end print:hidden"><PrintButton /></div>
+        <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">{tabs ?? <span />}<PrintButton /></div>
         <article className="relative overflow-hidden rounded-[22px] border border-line bg-white p-5 sm:p-8 print:rounded-none print:border-0 print:px-[9mm] print:py-[7mm]">
           <header className="flex flex-wrap items-start justify-between gap-4">
             <div>
@@ -198,6 +208,70 @@ function FeelZonesPage({ firstName, sportName }: { firstName: string | null; spo
           <section className="mt-6 text-sm leading-relaxed">
             <h2 className="title-cd text-2xl text-bark">Comment on s&apos;en sert</h2>
             <p className="mt-1">Chaque séance que je te propose dit dans quelle zone rester. Dans le doute, ralentis : on progresse surtout en zone 1, en sortant de chaque séance avec l&apos;envie de revenir. Si un jour tu t&apos;équipes d&apos;une montre, on affinera ces repères ensemble.</p>
+          </section>
+          <footer className="mt-6 flex items-center justify-between border-t border-line pt-4">
+            <span className="flex items-center gap-2">
+              <Image src="/gritgrove-mark.svg" alt="" width={34} height={24} />
+              <span className="font-brand text-lg font-extrabold text-bark">GritGrove</span>
+            </span>
+            <span className="text-sm font-semibold text-muted">gritgrove.fr</span>
+          </footer>
+        </article>
+      </main>
+    </div>
+  );
+}
+
+/** Onglets de la page. `feel` : course et vélo partagent la même page au ressenti, donc un seul onglet. */
+function Tabs({ sports, active, swim = false, feel = false }: { sports: ZoneSport[]; active: ZoneSport | "natation"; swim?: boolean; feel?: boolean }) {
+  const items: [string, string, boolean][] = feel
+    ? [[sports[0], "Course et vélo", active !== "natation"]]
+    : sports.map((s) => [s, SPORT_TITLE[s], s === active]);
+  if (swim) items.push(["natation", "Natation", active === "natation"]);
+  if (items.length < 2) return <span />;
+  return (
+    <nav className="flex flex-wrap gap-2">
+      {items.map(([key, label, on]) => (
+        <Link key={key} href={`/app/zones?sport=${key}`} aria-current={on ? "page" : undefined} className={`rounded-full px-4 py-2 text-sm font-semibold ${on ? "bg-night text-white" : "border border-line bg-white"}`}>{label}</Link>
+      ))}
+    </nav>
+  );
+}
+
+/** Repères de natation, au ressenti : dans l'eau, ni test de la parole ni fréquence cardiaque fiable. */
+function SwimZonesPage({ firstName, tabs }: { firstName: string | null; tabs: React.ReactNode }) {
+  return (
+    <div className="flex min-h-full flex-col">
+      <div className="contents print:hidden"><AppHeader /></div>
+      <main className="mx-auto w-full max-w-4xl flex-1 space-y-4 px-4 py-5 print:max-w-none print:p-0">
+        <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">{tabs}<PrintButton /></div>
+        <article className="relative overflow-hidden rounded-[22px] border border-line bg-white p-5 sm:p-8 print:rounded-none print:border-0 print:px-[9mm] print:py-[7mm]">
+          <header className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-rust-dark">GritGrove, ton coach d&apos;endurance</p>
+              <h1 className="title-cd mt-1 text-5xl sm:text-6xl print:text-4xl">Allures de nage</h1>
+              <p className="title-cd mt-1 text-2xl text-rust">Natation, au ressenti</p>
+            </div>
+            {firstName && <p className="title-cd text-3xl text-muted">{firstName}</p>}
+          </header>
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink/85">
+            Dans l&apos;eau, tu ne peux pas parler pour vérifier ton effort, et le cardio au poignet se trompe souvent. Fie-toi à ta respiration
+            et à la qualité de ta nage, puis note ton effort de 1 (très facile) à 10 (à fond).
+          </p>
+          <ol className="mt-5 grid gap-2 sm:grid-cols-3 print:grid-cols-3">
+            {SWIM_ZONES.map((z) => (
+              <li key={z.n} className="space-y-2 rounded-2xl p-4 text-[13px] leading-snug" style={{ background: z.bg, color: z.fg }}>
+                <p className="title-cd text-3xl">{z.name}</p>
+                <p><span className="font-bold">Effort :</span> {z.rpe} sur 10</p>
+                <p><span className="font-bold">Sensations :</span> {z.feel}</p>
+                <p><span className="font-bold">Repos au bord :</span> {z.rest}</p>
+                <p><span className="font-bold">Quand :</span> {z.use}</p>
+              </li>
+            ))}
+          </ol>
+          <section className="mt-6 text-sm leading-relaxed">
+            <h2 className="title-cd text-2xl text-bark">Comment on s&apos;en sert</h2>
+            <p className="mt-1">Chaque séance de natation que je te propose dit à quelle allure nager. Si tu finis une longueur à bout de souffle en nage facile, ralentis ou prends quelques secondes de plus au bord. En natation, bien nager compte plus que nager fort. Dès que ta technique se dégrade, repose-toi.</p>
           </section>
           <footer className="mt-6 flex items-center justify-between border-t border-line pt-4">
             <span className="flex items-center gap-2">

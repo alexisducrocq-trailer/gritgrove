@@ -5,6 +5,7 @@ import type { IntervalsClient, IcuActivity, IcuWellness, IcuEvent, IcuAthlete } 
 import { EXTERNAL_PREFIX } from "../intervals";
 import { zoneTestsText } from "../zone-tests";
 import { localPlanText } from "../local-plan";
+import { SWIM_RULES, goalDistanceText, swims } from "../triathlon";
 
 type Profile = typeof schema.profiles.$inferSelect;
 
@@ -76,7 +77,7 @@ export function profileText(p: Profile | undefined): string {
   lines.push(`Sport principal : ${p.sport === "marche" ? "marche ou marche nordique" : p.sport}${p.sportDetail ? ` (${p.sportDetail})` : ""}`);
   if (p.goalName) {
     const days = p.goalDate ? Math.round((Date.parse(p.goalDate) - Date.parse(todayParis())) / 86400_000) : null;
-    const format = [p.goalDistanceKm ? `${p.goalDistanceKm} km` : "", p.goalElevationM ? `${p.goalElevationM} m D+` : ""].filter(Boolean).join(", ");
+    const format = [goalDistanceText(p), p.goalElevationM ? `${p.goalElevationM} m D+` : ""].filter(Boolean).join(", ");
     lines.push(`Objectif : ${p.goalName}${format ? ` (${format})` : ""}${p.goalDate ? ` le ${p.goalDate} (dans ${days} jours, soit ${Math.floor((days ?? 0) / 7)} semaines)` : ""}${p.goalTarget ? `, visée : ${p.goalTarget}` : ""}`);
   } else lines.push(`Objectif : pas de course fixée, progression générale.${p.goalTarget ? ` Ce que l'athlète veut en retirer : ${p.goalTarget}` : ""}`);
   if (p.experience) lines.push(`Niveau déclaré : ${({ debutant: "débutant en sport d'endurance", premier_marathon: "pratique régulière sans plan structuré", confirme: "confirmé, habitué des compétitions et des plans" } as Record<string, string>)[p.experience] ?? p.experience}`);
@@ -125,6 +126,7 @@ export async function buildContext(profile: Profile | undefined, icu: IntervalsC
   const weekday = new Date().toLocaleDateString("fr-FR", { weekday: "long", timeZone: "Europe/Paris" });
   const out = [`Date du jour : ${weekday} ${today} (heure de Paris).`, "", "PROFIL", profileText(profile)];
   if (profile) out.push("", "TESTS DE ZONES (GritGrove)", await zoneTestsText(profile.userId));
+  if (swims(profile?.sport)) out.push("", "RÈGLES PROPRES AU TRIATHLON ET À LA NATATION", SWIM_RULES);
 
   if (!icu) {
     const noWatch = profile?.equipment?.watch && profile.equipment.watch !== "montre";
