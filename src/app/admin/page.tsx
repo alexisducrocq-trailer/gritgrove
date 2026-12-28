@@ -84,6 +84,8 @@ export default async function AdminPage() {
           ))}
         </div>
 
+        <p className="text-sm"><Link href="/admin/relance" className="font-semibold text-rust-dark underline">Relancer les inscrits sans intervals.icu</Link></p>
+
         <section className="card overflow-x-auto p-0">
           <h2 className="px-5 pt-4 font-display text-lg text-bark">Testeurs</h2>
           <table className="mt-2 w-full min-w-[820px] text-sm">

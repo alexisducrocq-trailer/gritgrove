@@ -10,6 +10,7 @@ export const users = pgTable("users", {
   consentVersion: text("consent_version"),
   lastActiveAt: timestamp("last_active_at", { withTimezone: true }).notNull().defaultNow(),
   lastReminderAt: timestamp("last_reminder_at", { withTimezone: true }),
+  intervalsInviteAt: timestamp("intervals_invite_at", { withTimezone: true }), // relance « relie intervals.icu », envoyée une seule fois
   remindersEnabled: boolean("reminders_enabled").notNull().default(true),
   blockedAt: timestamp("blocked_at", { withTimezone: true }),
   // Champs attendus par Better Auth (src/lib/auth.ts). Le mot de passe est dans auth_accounts.
