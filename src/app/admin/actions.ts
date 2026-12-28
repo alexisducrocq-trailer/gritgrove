@@ -8,6 +8,7 @@ import { requireUser, revokeAllSessions } from "@/lib/auth";
 import { isAdmin } from "@/lib/admin";
 import { sendEmail, escapeHtml } from "@/lib/email";
 import { APP_URL } from "@/lib/env";
+import { inviteMail, sendIntervalsInvites } from "@/lib/relance-intervals";
 
 /** Suspend ou rétablit l'accès d'un compte au coach. */
 export async function setBlocked(formData: FormData) {
@@ -69,6 +70,27 @@ export async function replyTicket(formData: FormData) {
     .where(eq(schema.betaFeedback.id, id));
   revalidatePath("/admin");
   redirect(`/admin/avis?repondu=${id}#avis-${id}`);
+}
+
+/** Envoie la relance « relie intervals.icu » à l'administrateur seul, pour relecture. */
+export async function testIntervalsInvite() {
+  const me = await requireAdmin();
+  let ok = true;
+  try {
+    await sendEmail({ to: me.email, replyTo: process.env.COACH_CONTACT_EMAIL ?? me.email, ...inviteMail() });
+  } catch (e) {
+    ok = false;
+    console.error("[relance intervals] essai non envoyé", e instanceof Error ? e.message : e);
+  }
+  redirect(`/admin/relance?essai=${ok ? "ok" : "echec"}`);
+}
+
+/** Envoie la relance à tous les comptes concernés, un email séparé par personne. */
+export async function sendInvites() {
+  const me = await requireAdmin();
+  const { sent, failed } = await sendIntervalsInvites(process.env.COACH_CONTACT_EMAIL ?? me.email);
+  revalidatePath("/admin/relance");
+  redirect(`/admin/relance?envoyes=${sent}&echecs=${failed}`);
 }
 
 function replyMail(firstName: string | null, original: string, at: Date, reply: string) {

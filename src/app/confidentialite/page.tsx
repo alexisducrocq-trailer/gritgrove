@@ -5,7 +5,7 @@ export const metadata = { title: "Politique de confidentialité" };
 export default function Page() {
   const contact = process.env.LEGAL_CONTACT_EMAIL ?? "[EMAIL DE CONTACT À COMPLÉTER]";
   return (
-    <LegalLayout title="Politique de confidentialité" updated="15 décembre 2026">
+    <LegalLayout title="Politique de confidentialité" updated="28 décembre 2026">
       <p>Cette page explique quelles données GritGrove utilise, pourquoi, où elles sont stockées et comment exercer vos droits.</p>
 
       <h2>Responsable du traitement</h2>
@@ -22,7 +22,7 @@ export default function Page() {
         <li>Si vous n&apos;utilisez pas intervals.icu : les séances validées gardées dans GritGrove et celles que vous cochez comme faites (date, durée).</li>
         <li>Avis que vous envoyez pendant la bêta, leur suivi (statut, note interne) et la réponse qui vous est envoyée par email.</li>
         <li>Réponses au questionnaire proposé après deux semaines d&apos;utilisation (trois questions sur votre expérience), ou votre choix de ne pas y répondre.</li>
-        <li>Date de votre dernière visite dans l&apos;app et date du dernier email de rappel envoyé.</li>
+        <li>Date de votre dernière visite dans l&apos;app et date du dernier email de rappel envoyé, et date de l&apos;email qui vous propose de relier intervals.icu.</li>
         <li>Jeton de connexion intervals.icu et, si vous en ajoutez une, votre clé Anthropic : stockés chiffrés.</li>
       </ul>
 
@@ -32,6 +32,7 @@ export default function Page() {
         <li>Analyser vos données de santé et d&apos;entraînement pour construire vos séances : votre consentement explicite, recueilli à l&apos;inscription et retirable à tout moment dans les réglages.</li>
         <li>Vous permettre de vous connecter, vous envoyer les liens de connexion, de confirmation d&apos;adresse et de nouveau mot de passe, et répondre à vos demandes (exécution du contrat).</li>
         <li>Vous envoyer au plus un email de rappel par semaine, le vendredi, si vous n&apos;êtes pas venu dans l&apos;app depuis le vendredi précédent (intérêt légitime à vous accompagner dans votre préparation). Vous pouvez désactiver ces rappels dans les réglages.</li>
+        <li>Vous envoyer une seule fois un email qui vous propose de relier intervals.icu, si vous ne l&apos;avez pas fait (intérêt légitime à vous aider à utiliser le service). Il n&apos;est pas envoyé si vous avez désactivé les rappels.</li>
       </ul>
       <p>
         Améliorer le service à partir de vos avis et de vos réponses au questionnaire (intérêt légitime). Un bilan hebdomadaire de l&apos;usage, fait uniquement de
@@ -43,7 +44,7 @@ export default function Page() {
       <ul>
         <li>Clever Cloud (France) : hébergement de l&apos;application et de la base de données.</li>
         <li>Google (Irlande, groupe américain) : seulement si vous choisissez « Continuer avec Google », pour vérifier votre identité. Google sait alors que vous utilisez GritGrove, selon ses propres règles de confidentialité.</li>
-        <li>Brevo (France) : envoi des emails de connexion, de confirmation d&apos;adresse, de nouveau mot de passe et de rappel.</li>
+        <li>Brevo (France) : envoi des emails de connexion, de confirmation d&apos;adresse, de nouveau mot de passe, de rappel et de relance.</li>
         <li>
           Anthropic PBC (États-Unis) : le modèle d&apos;IA Claude analyse le résumé de vos données transmis à chaque échange avec le coach. Ce transfert hors
           de l&apos;Union européenne repose sur les garanties prévues par Anthropic (Data Privacy Framework et clauses contractuelles types). Anthropic
