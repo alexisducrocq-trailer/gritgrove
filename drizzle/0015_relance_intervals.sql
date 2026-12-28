@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "intervals_invite_at" timestamp with time zone;
