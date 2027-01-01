@@ -11,16 +11,20 @@ const FEEL = [
   [5, "Très faible"], [4, "Faible"], [3, "Moyen"], [2, "Fort"], [1, "Très fort"],
 ] as const;
 
-export function SessionFeedbackCard({ activityId, date, label }: { activityId: string; date: string; label: string }) {
+export function SessionFeedbackCard({ activityId, date, label, synced = false }: {
+  activityId: string; date: string; label: string;
+  /** Séance arrivée de la montre (intervals.icu) plutôt que cochée dans l'app. */
+  synced?: boolean;
+}) {
   const [rpe, setRpe] = useState<number | null>(null);
   const [feel, setFeel] = useState<number | null>(null);
   const [pending, start] = useTransition();
   const send = (r: number | null, f: number | null) => start(() => saveSessionFeedback(activityId, date, r, f));
 
   return (
-    <div className="card space-y-4">
+    <div className="card space-y-4 border-rust/30">
       <div>
-        <p className="font-semibold text-bark">Comment s&apos;est passée ta séance ?</p>
+        <p className="font-semibold text-bark">{synced ? "Ta séance est arrivée, comment s'est-elle passée ?" : "Comment s'est passée ta séance ?"}</p>
         <p className="text-sm text-ink/70">{label}. Deux clics, et le coach en tiendra compte pour la suite.</p>
       </div>
       <div>

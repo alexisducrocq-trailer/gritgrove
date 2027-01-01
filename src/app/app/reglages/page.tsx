@@ -105,9 +105,9 @@ export default async function ReglagesPage({ searchParams }: PageProps<"/app/reg
         </section>
 
         <section className="card">
-          <h2 className="font-semibold text-bark">Rappel du vendredi</h2>
+          <h2 className="font-semibold text-bark">Rappels par email</h2>
           <p className="mt-1 text-sm text-ink/70">
-            Si tu n&apos;es pas passé dans l&apos;app de la semaine, le coach t&apos;envoie un petit email le vendredi à 16 h. Jamais plus d&apos;un par semaine.
+            Si tu n&apos;es pas passé dans l&apos;app de la semaine, le coach t&apos;envoie un petit email le vendredi à 16 h. Et si ta montre envoie une séance que tu n&apos;as pas encore notée, il te demande ton ressenti le lendemain à 9 h.
           </p>
           <form action={setReminders} className="mt-3 flex items-center gap-3">
             <input type="hidden" name="enabled" value={user.remindersEnabled ? "0" : "1"} />

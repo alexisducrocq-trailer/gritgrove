@@ -129,6 +129,14 @@ export default async function AppPage() {
             {new Date(`${today}T12:00:00Z`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}
           </p>
 
+          {/* Ressenti en tête de page dès que la séance arrive (synchro de la montre ou séance cochée), même si une proposition attend. */}
+          {toRate && (
+            <div id="ressenti" className="scroll-mt-20">
+              <SessionFeedbackCard activityId={String(toRate.id)} date={toRate.start_date_local.slice(0, 10)} synced={!local}
+                label={`${toRate.name ?? toRate.type} du ${dayLabel(toRate.start_date_local.slice(0, 10))}${toRate.moving_time ? `, ${fmtMin(toRate.moving_time)}` : ""}`} />
+            </div>
+          )}
+
           {daysToGoal != null && daysToGoal >= 0 && (
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.08em] text-bark">Objectif</p>
@@ -188,7 +196,7 @@ export default async function AppPage() {
                   {todayDay.done.map((a) => (
                     <p key={a.id} className="text-sm text-white/80">{a.name ?? a.type}, {fmtMin(a.moving_time)}{a.distance ? `, ${(a.distance / 1000).toFixed(1)} km` : ""}</p>
                   ))}
-                  <p className="text-sm text-white/65">Bien joué. Dis-moi plus bas comment tu l&apos;as ressentie.</p>
+                  <p className="text-sm text-white/65">Bien joué.{toRate && todayDay.done.some((a) => String(a.id) === String(toRate.id)) ? " Dis-moi en haut de la page comment tu l'as ressentie." : ""}</p>
                   {local && todayPlanned.map((e) => typeof e.local_id === "string" && (
                     <LocalDoneButton key={e.id} id={e.local_id} done className="text-xs text-white/55 underline" />
                   ))}
@@ -253,10 +261,6 @@ export default async function AppPage() {
             </Link>
           )}
 
-          {toRate && !draft && (
-            <SessionFeedbackCard activityId={String(toRate.id)} date={toRate.start_date_local.slice(0, 10)}
-              label={`${toRate.name ?? toRate.type} du ${dayLabel(toRate.start_date_local.slice(0, 10))}${toRate.moving_time ? `, ${fmtMin(toRate.moving_time)}` : ""}`} />
-          )}
           {showSurvey && <SurveyCard />}
           {draft && (
             <div id="proposition" className="scroll-mt-20">

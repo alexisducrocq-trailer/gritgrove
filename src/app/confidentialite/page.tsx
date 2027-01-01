@@ -32,6 +32,7 @@ export default function Page() {
         <li>Analyser vos données de santé et d&apos;entraînement pour construire vos séances : votre consentement explicite, recueilli à l&apos;inscription et retirable à tout moment dans les réglages.</li>
         <li>Vous permettre de vous connecter, vous envoyer les liens de connexion, de confirmation d&apos;adresse et de nouveau mot de passe, et répondre à vos demandes (exécution du contrat).</li>
         <li>Vous envoyer au plus un email de rappel par semaine, le vendredi, si vous n&apos;êtes pas venu dans l&apos;app depuis le vendredi précédent (intérêt légitime à vous accompagner dans votre préparation). Vous pouvez désactiver ces rappels dans les réglages.</li>
+        <li>Si votre compte est relié à intervals.icu, vous envoyer le lendemain à 9 h un email qui vous demande votre ressenti sur une séance arrivée de votre montre et pas encore notée dans l&apos;app (même base, désactivable avec les rappels dans les réglages).</li>
         <li>Vous envoyer une seule fois un email qui vous propose de relier intervals.icu, si vous ne l&apos;avez pas fait (intérêt légitime à vous aider à utiliser le service). Il n&apos;est pas envoyé si vous avez désactivé les rappels.</li>
       </ul>
       <p>
