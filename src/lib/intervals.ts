@@ -117,6 +117,13 @@ export class IntervalsClient {
   events(oldest: string, newest: string) {
     return this.call<IcuEvent[]>(`/events?oldest=${oldest}&newest=${newest}`);
   }
+  /** Comme `events`, avec les cibles calculées en watts (`_power`) et la FTP utilisée (`ftp`) dans workout_doc. */
+  resolvedEvents(oldest: string, newest: string) {
+    return this.call<IcuEvent[]>(`/events?oldest=${oldest}&newest=${newest}&resolve=true`);
+  }
+  updateEvent(id: number, event: Partial<IcuEvent>) {
+    return this.call<IcuEvent>(`/events/${id}`, { method: "PUT", body: JSON.stringify(event) });
+  }
   upsertEvents(events: Partial<IcuEvent>[]) {
     return this.call<IcuEvent[]>(`/events/bulk?upsert=true`, { method: "POST", body: JSON.stringify(events) });
   }

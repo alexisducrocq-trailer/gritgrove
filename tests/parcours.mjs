@@ -27,6 +27,7 @@ const checks = [
   { path: "/app/coach", status: 307, location: "/connexion" },
   { path: "/admin", status: 307, location: "/connexion" },
   { path: "/admin/relance", status: 307, location: "/connexion" },
+  { path: "/admin/cibles", status: 307, location: "/connexion" },
   // Routes techniques : refusées sans le bon secret.
   { path: "/api/cron/rappel-vendredi", method: "POST", status: 401 },
   { path: "/api/cron/point-hebdo", method: "POST", status: 401 },
