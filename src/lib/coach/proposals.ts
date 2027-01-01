@@ -5,6 +5,8 @@ import { db, schema } from "@/db";
 import type { ProposedWorkout } from "@/db/schema";
 import { EXTERNAL_PREFIX, IntervalsClient } from "../intervals";
 import { saveLocalWorkouts } from "../local-plan";
+import { cleanSessionText } from "../session-targets";
+import { sendAndCheck } from "../planned-targets";
 
 export type Proposal = typeof schema.planProposals.$inferSelect;
 
@@ -17,7 +19,8 @@ export async function getDraft(userId: string): Promise<Proposal | null> {
 
 /** Une seule proposition en attente par athlète : la nouvelle remplace l'ancienne. */
 export async function saveDraft(userId: string, summary: string, workouts: ProposedWorkout[], removals: { event_id: number; label: string }[]) {
-  const sorted = [...workouts].sort((a, b) => a.date.localeCompare(b.date));
+  // Nettoyé dès la proposition : l'athlète valide exactement ce qui partira sur sa montre.
+  const sorted = workouts.map((w) => ({ ...w, description: cleanSessionText(w.description) })).sort((a, b) => a.date.localeCompare(b.date));
   const existing = await getDraft(userId);
   if (existing) {
     await db.update(schema.planProposals)
@@ -68,11 +71,11 @@ export async function acceptDraft(userId: string): Promise<AcceptResult> {
     start_date_local: `${w.date}T00:00:00`,
     type: w.sport,
     name: w.name,
-    description: w.description,
+    description: cleanSessionText(w.description), // proposition enregistrée avant le filtre
     moving_time: w.duration_minutes * 60,
     external_id: w.external_id?.startsWith(EXTERNAL_PREFIX) ? w.external_id : `${EXTERNAL_PREFIX}${randomUUID()}`,
   }));
-  if (events.length) await icu.upsertEvents(events);
+  const wrong = events.length ? await sendAndCheck(icu, events) : [];
   for (const r of d.removals) await icu.deleteEvent(r.event_id).catch(() => undefined);
 
   await db.update(schema.planProposals)
@@ -80,7 +83,7 @@ export async function acceptDraft(userId: string): Promise<AcceptResult> {
     .where(eq(schema.planProposals.id, d.id));
   await db.insert(schema.messages).values({
     userId, role: "user",
-    content: `[Proposition validée : ${events.length} séance(s) écrite(s) dans le calendrier${d.removals.length ? `, ${d.removals.length} retirée(s)` : ""}.]`,
+    content: `[Proposition validée : ${events.length} séance(s) écrite(s) dans le calendrier${d.removals.length ? `, ${d.removals.length} retirée(s)` : ""}.${wrong.length ? ` Attention : dans intervals.icu, les watts de ${wrong.map((n) => `« ${n} »`).join(", ")} ne correspondent pas à la séance prévue. Suis la description de la séance, pas la cible du compteur, et signale-le avec le bouton « Avis ».` : ""}]`,
   });
   return { ok: true, written: events.length, removed: d.removals.length };
 }

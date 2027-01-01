@@ -1,6 +1,7 @@
 /**
  * Le triathlon est une cible annexe : ce fichier garantit que le coach reçoit, pour la course, le trail,
  * la marche et le vélo, exactement les mêmes consignes et les mêmes outils qu'avant son ajout (27 déc. 2026).
+ * 1er janv. 2027 : charte changée pour tous, une seule cible par bloc (voir tests/cibles-seance.test.ts).
  * Si tu changes volontairement la charte ou les outils pour tout le monde, mets à jour l'empreinte concernée.
  */
 import { createHash } from "node:crypto";
@@ -26,7 +27,7 @@ const OTHERS = ["course", "trail", "marche", "velo", "autre"];
 
 describe("course et vélo inchangés par le triathlon", () => {
   it("même charte et mêmes outils qu'avant", () => {
-    expect(sha(COACH_CHARTER)).toBe("c44b10589ba887250a5a42d66155b9a9995e39dd98b30e139a9ef45e8f59a6b8");
+    expect(sha(COACH_CHARTER)).toBe("7c0fcfd07c57d1a2193083367131d823172770c6c7f5cf8e57bbd4bd24ced3b7");
     expect(sha(JSON.stringify(TOOL_DEFS))).toBe("8bce94f573542280bebb5a9f47fbc8183e373296172054c2b9637b9a2a78101a");
     for (const s of OTHERS) expect(toolDefsFor(s)).toBe(TOOL_DEFS);
   });

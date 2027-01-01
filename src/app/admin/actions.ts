@@ -9,6 +9,7 @@ import { isAdmin } from "@/lib/admin";
 import { sendEmail, escapeHtml } from "@/lib/email";
 import { APP_URL } from "@/lib/env";
 import { inviteMail, sendIntervalsInvites } from "@/lib/relance-intervals";
+import { fixPlannedSessions } from "@/lib/planned-targets";
 
 /** Suspend ou rétablit l'accès d'un compte au coach. */
 export async function setBlocked(formData: FormData) {
@@ -114,4 +115,13 @@ ${APP_URL}/app`;
 <p style="margin-top:24px">Alexis, pour GritGrove<br><a href="${APP_URL}/app" style="color:#8C2E13">Ouvrir l'app</a></p>
 </div>`;
   return { subject: "Réponse à ton avis sur GritGrove", text, html };
+}
+
+/** Retire les cibles en trop des séances GritGrove à venir, chez tous les utilisateurs reliés à intervals.icu. */
+export async function fixPlannedTargets() {
+  const me = await requireUser();
+  if (!isAdmin(me.email)) return;
+  const { fixed, failed } = await fixPlannedSessions();
+  revalidatePath("/admin/cibles");
+  redirect(`/admin/cibles?corrigees=${fixed}&echecs=${failed}`);
 }

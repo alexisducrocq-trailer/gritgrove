@@ -5,6 +5,7 @@ import { db, schema } from "@/db";
 import type { ProposedWorkout } from "@/db/schema";
 import { EXTERNAL_PREFIX, IntervalsClient, type IcuActivity, type IcuEvent } from "./intervals";
 import { localToIcuEvents } from "./local-to-icu";
+import { sendAndCheck } from "./planned-targets";
 
 /**
  * Plan gardé dans GritGrove quand intervals.icu n'est pas relié (marche, course sans montre...).
@@ -74,6 +75,6 @@ export async function sendLocalPlanToIntervals(userId: string) {
   const rows = await db.select().from(schema.localWorkouts)
     .where(and(eq(schema.localWorkouts.userId, userId), gte(schema.localWorkouts.date, today)));
   const events = localToIcuEvents(rows, today);
-  if (events.length) await icu.upsertEvents(events);
+  if (events.length) await sendAndCheck(icu, events);
   return events.length;
 }

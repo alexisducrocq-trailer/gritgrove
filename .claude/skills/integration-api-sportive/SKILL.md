@@ -50,6 +50,8 @@ Retour au calme
 ```
 Les cibles peuvent être en zones (`Z2`), en % FTP (`75%`), en allure (`5:00/km Pace`) ou en FC (`70% HR`).
 
+Une seule cible par ligne commençant par « - ». intervals.icu garde la dernière qu'il trouve sur la ligne, même dans une phrase : `- 4h 62-72% cotes max 80%` devient 4 h à 80 %, et `- 1h Z2 jamais en Z4` devient 1 h en Z4 (testé le 1er janvier 2027). Plafonds et consignes chiffrées vont dans la description, sur une ligne sans tiret. Dans GritGrove, `src/lib/session-targets.ts` filtre chaque envoi, puis la séance est relue avec `resolve=true` (watts dans `_power`, FTP dans `ftp`).
+
 ## Bonnes pratiques
 
 - Toujours traiter les jetons comme des secrets : chiffrés en base (voir `conformite-rgpd-sante`).

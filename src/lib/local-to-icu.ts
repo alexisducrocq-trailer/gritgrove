@@ -1,4 +1,5 @@
 import type { IcuEvent } from "./intervals";
+import { cleanSessionText } from "./session-targets";
 
 type LocalRow = { externalId: string; date: string; sport: string; name: string; description: string; durationMinutes: number; doneAt: Date | null };
 
@@ -11,7 +12,7 @@ export function localToIcuEvents(rows: LocalRow[], today: string): Partial<IcuEv
       start_date_local: `${r.date}T00:00:00`,
       type: r.sport,
       name: r.name,
-      description: r.description,
+      description: cleanSessionText(r.description),
       moving_time: r.durationMinutes * 60,
       external_id: r.externalId,
     }));
