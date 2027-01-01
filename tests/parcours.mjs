@@ -1,5 +1,7 @@
 // Vérifie les parcours clés sur l'app construite et démarrée (npm run build puis npm start).
 // Usage : node tests/parcours.mjs http://localhost:3000
+import http from "node:http";
+
 const base = (process.argv[2] ?? "http://localhost:3000").replace(/\/$/, "");
 
 const checks = [
@@ -53,6 +55,23 @@ for (const c of checks) {
   if (c.text && !(await res.text()).includes(c.text)) problems.push(`le texte « ${c.text} » est absent`);
   console.log(`${problems.length ? "ÉCHEC" : "ok   "} ${c.method ?? "GET"} ${c.path}${problems.length ? ` : ${problems.join(", ")}` : ""}`);
   failed += problems.length ? 1 : 0;
+}
+
+// « www » renvoie vers l'adresse sans « www » (sinon l'inscription y est refusée). fetch ne permet pas de choisir l'en-tête Host.
+function locationFor(host, path) {
+  return new Promise((resolve, reject) => {
+    http.get(base + path, { headers: { host } }, (res) => { res.resume(); resolve(`${res.statusCode} ${res.headers.location ?? ""}`.trim()); }).on("error", reject);
+  });
+}
+for (const [host, path, expected] of [
+  ["www.gritgrove.fr", "/", "308 https://gritgrove.fr"],
+  ["www.gritgrove.fr", "/inscription?parcours=paris", "308 https://gritgrove.fr/inscription?parcours=paris"],
+  ["gritgrove.fr", "/inscription", "200"],
+]) {
+  const got = await locationFor(host, path);
+  const ok = got === expected;
+  console.log(`${ok ? "ok   " : "ÉCHEC"} ${host}${path}${ok ? "" : ` : « ${got} » au lieu de « ${expected} »`}`);
+  failed += ok ? 0 : 1;
 }
 if (failed) { console.error(`${failed} parcours en échec`); process.exit(1); }
 console.log("Tous les parcours répondent comme prévu.");
